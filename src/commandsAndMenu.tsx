@@ -13,7 +13,6 @@ import {
   CodeEditorWrapper,
   IEditorFactoryService
 } from '@jupyterlab/codeeditor';
-import { IEditorLanguageRegistry } from '@jupyterlab/codemirror';
 import { PathExt, URLExt } from '@jupyterlab/coreutils';
 import { FileBrowser, FileBrowserModel } from '@jupyterlab/filebrowser';
 import { Contents } from '@jupyterlab/services';
@@ -34,11 +33,6 @@ import { Message } from '@lumino/messaging';
 import { ContextMenu, DockPanel, Menu, Panel, Widget } from '@lumino/widgets';
 import * as React from 'react';
 import { CancelledError } from './cancelledError';
-import { BranchPicker } from './components/BranchPicker';
-import { CONTEXT_COMMANDS } from './components/FileList';
-import { ManageRemoteDialogue } from './components/ManageRemoteDialogue';
-import { NewTagDialogBox } from './components/NewTagDialog';
-import { createPlainTextDiff } from './components/diff/PlainTextDiff';
 import { PreviewMainAreaWidget } from './components/diff/PreviewMainAreaWidget';
 import { DiffModel } from './components/diff/model';
 import { AUTH_ERROR_MESSAGES, requestAPI } from './git';
@@ -54,7 +48,13 @@ import {
   removeIcon,
   tagIcon
 } from './style/icons';
-import { CommandIDs, ContextCommandIDs, Git, IGitExtension } from './tokens';
+import {
+  CommandIDs,
+  CONTEXT_COMMANDS,
+  ContextCommandIDs,
+  Git,
+  IGitExtension
+} from './tokens';
 import { AdvancedPushForm } from './widgets/AdvancedPushForm';
 import { GitCredentialsForm } from './widgets/CredentialsBox';
 import { CheckboxForm } from './widgets/GitResetToRemoteForm';
@@ -132,12 +132,12 @@ export function addCommands(
   app: JupyterFrontEnd,
   gitModel: GitExtension,
   editorFactory: IEditorFactoryService,
-  languageRegistry: IEditorLanguageRegistry,
   fileBrowserModel: FileBrowserModel,
   settings: ISettingRegistry.ISettings,
   translator: ITranslator
 ): void {
   const { commands, shell, serviceManager } = app;
+  const { serverSettings } = serviceManager;
   const trans = translator.load('jupyterlab_git');
 
   /**
@@ -184,7 +184,7 @@ export function addCommands(
     execute: () => {
       try {
         shell.activateById('jp-git-sessions');
-      } catch (err) {
+      } catch {
         console.error('Fail to open Git tab.');
       }
     }
@@ -243,7 +243,8 @@ export function addCommands(
 
   /** Open URL externally */
   commands.addCommand(CommandIDs.gitOpenUrl, {
-    label: args => trans.__(args['text'] as string),
+    // `text` is already translated by the caller (see RESOURCES in createGitMenu)
+    label: args => args['text'] as string,
     execute: args => {
       const url = args['url'] as string;
       window.open(url);
@@ -259,21 +260,12 @@ export function addCommands(
     }
   });
 
-  /** add toggle for double click opens diffs */
-  commands.addCommand(CommandIDs.gitToggleDoubleClickDiff, {
-    label: trans.__('Double click opens diff'),
-    isToggled: () => !!settings.composite['doubleClickDiff'],
-    execute: args => {
-      settings.set('doubleClickDiff', !settings.composite['doubleClickDiff']);
-    }
-  });
-
   /** Command to add a remote Git repository */
   commands.addCommand(CommandIDs.gitManageRemote, {
     label: trans.__('Manage Remote Repositories'),
     caption: trans.__('Manage Remote Repositories'),
     isEnabled: () => gitModel.pathRepository !== null,
-    execute: () => {
+    execute: async () => {
       if (gitModel.pathRepository === null) {
         console.warn(
           trans.__('Not in a Git repository. Unable to add a remote.')
@@ -289,6 +281,9 @@ export function addCommands(
         document.body.appendChild(anchor);
       }
 
+      const { ManageRemoteDialogue } = await import(
+        './components/ManageRemoteDialogue'
+      );
       const dialog = ReactWidget.create(
         <ManageRemoteDialogue
           trans={trans}
@@ -344,7 +339,7 @@ export function addCommands(
           await gitModel.writeGitIgnore(newContent);
           preview.title.className = '';
           saved = true;
-        } catch (error) {
+        } catch {
           console.log('Could not save .gitignore');
         }
       },
@@ -683,15 +678,7 @@ export function addCommands(
         model.filename
       );
 
-      const buildDiffWidget =
-        getDiffProvider(fullPath) ??
-        (isText &&
-          (options =>
-            createPlainTextDiff({
-              ...options,
-              editorFactory: editorFactory.newInlineEditor.bind(editorFactory),
-              languageRegistry
-            })));
+      const buildDiffWidget = getDiffProvider(fullPath, isText);
 
       if (buildDiffWidget) {
         const id = `git-diff-${fullPath}-${model.reference.label}-${model.challenger.label}`;
@@ -744,7 +731,8 @@ export function addCommands(
             const widget = await buildDiffWidget({
               model,
               toolbar: diffWidget.toolbar,
-              translator
+              translator,
+              serverSettings
             });
 
             diffWidget.toolbar.addItem('spacer', Toolbar.createSpacerItem());
@@ -877,6 +865,7 @@ export function addCommands(
         }
 
         const waitForDialog = new PromiseDelegate<string | null>();
+        const { BranchPicker } = await import('./components/BranchPicker');
         const dialog = ReactWidget.create(
           <BranchPicker
             action="merge"
@@ -954,6 +943,7 @@ export function addCommands(
         }
 
         const waitForDialog = new PromiseDelegate<string | null>();
+        const { BranchPicker } = await import('./components/BranchPicker');
         const dialog = ReactWidget.create(
           <BranchPicker
             action="rebase"
@@ -1193,7 +1183,7 @@ export function addCommands(
           } else {
             console.log('Cannot open a folder here');
           }
-        } catch (err) {
+        } catch {
           console.error(`Fail to open ${to}.`);
         }
       }
@@ -1207,7 +1197,7 @@ export function addCommands(
     execute: async _ => {
       const domNode = app.contextMenuHitTest((node: HTMLElement) => {
         const nodeId = node.dataset.id;
-        return nodeId?.substring(0, 8) === 'git-diff' ?? false;
+        return nodeId?.substring(0, 8) === 'git-diff';
       });
       if (!domNode) {
         return;
@@ -1296,15 +1286,25 @@ export function addCommands(
                 : 'CHERRY_PICK_HEAD'
               : 'MERGE_HEAD';
         } else if (!diffContext.currentRef) {
-          diffContext.currentRef =
-            status === 'staged'
-              ? Git.Diff.SpecialRef.INDEX
-              : Git.Diff.SpecialRef.WORKING;
+          if (status === 'staged') {
+            diffContext.currentRef = Git.Diff.SpecialRef.INDEX;
+          } else {
+            diffContext.currentRef = Git.Diff.SpecialRef.WORKING;
+            // Like `git diff`, compare unstaged changes with the index.
+            // Simple staging commits the whole working copy, so its
+            // partially staged files keep HEAD.
+            if (status === 'unstaged' && context?.previousRef === undefined) {
+              diffContext.previousRef = Git.Diff.SpecialRef.INDEX;
+            }
+          }
         }
 
         const challengerRef = Git.Diff.SpecialRef[diffContext.currentRef as any]
           ? { special: Git.Diff.SpecialRef[diffContext.currentRef as any] }
           : { git: diffContext.currentRef };
+        const referenceRef = Git.Diff.SpecialRef[diffContext.previousRef as any]
+          ? { special: Git.Diff.SpecialRef[diffContext.previousRef as any] }
+          : { git: diffContext.previousRef };
 
         // Base props used for Diff Model
         const props: Omit<Git.Diff.IModel, 'changed' | 'hasConflict'> = {
@@ -1317,7 +1317,9 @@ export function addCommands(
                   filename,
                   // @ts-expect-error this is serializable
                   reference: challengerRef
-                }
+                },
+                'git',
+                serverSettings
               ).then(data => data.content);
             },
             label:
@@ -1334,8 +1336,11 @@ export function addCommands(
                 'POST',
                 {
                   filename: previousFilePath ?? filename,
-                  reference: { git: diffContext.previousRef }
-                }
+                  // @ts-expect-error this is serializable
+                  reference: referenceRef
+                },
+                'git',
+                serverSettings
               ).then(data => data.content);
             },
             label:
@@ -1374,7 +1379,9 @@ export function addCommands(
                   reference: {
                     special: Git.Diff.SpecialRef[diffContext.baseRef as any]
                   }
-                }
+                },
+                'git',
+                serverSettings
               ).then(data => data.content);
             },
             label: trans.__('Result'),
@@ -1393,6 +1400,9 @@ export function addCommands(
         } as any);
 
         if (widget) {
+          // The model lives as long as the widget displaying it.
+          widget.disposed.connect(() => model.dispose());
+
           // Trigger diff model update
           if (diffContext.previousRef === 'HEAD') {
             const updateHead = () => {
@@ -1406,6 +1416,29 @@ export function addCommands(
 
             widget.disposed.connect(() => {
               gitModel.headChanged.disconnect(updateHead);
+            });
+          } else if (diffContext.previousRef === Git.Diff.SpecialRef.INDEX) {
+            // Staging or unstaging the file changes its status codes
+            const statusCodes = (status: Git.IStatus) => {
+              const file = status.files.find(item => item.to === filename);
+              return `${file?.x}${file?.y}`;
+            };
+            let previousCodes = statusCodes(gitModel.status);
+            const updateIndex = (_: IGitExtension, status: Git.IStatus) => {
+              const currentCodes = statusCodes(status);
+              if (currentCodes !== previousCodes) {
+                previousCodes = currentCodes;
+                model.reference = {
+                  ...model.reference,
+                  updateAt: Date.now()
+                };
+              }
+            };
+
+            gitModel.statusChanged.connect(updateIndex);
+
+            widget.disposed.connect(() => {
+              gitModel.statusChanged.disconnect(updateIndex);
             });
           }
 
@@ -1438,6 +1471,9 @@ export function addCommands(
               app.serviceManager.contents.fileChanged.disconnect(updateCurrent);
             });
           }
+        } else {
+          // No diff widget was opened, so nothing else will dispose the model.
+          model.dispose();
         }
       }
     },
@@ -1735,6 +1771,7 @@ export function addCommands(
       const isSingleCommit = true;
 
       const waitForDialog = new PromiseDelegate<string | null>();
+      const { NewTagDialogBox } = await import('./components/NewTagDialog');
       const dialog = ReactWidget.create(
         <NewTagDialogBox
           pastCommits={[commit.commit]}
@@ -1836,8 +1873,6 @@ export function createGitMenu(
   menu.addItem({ type: 'separator' });
 
   menu.addItem({ command: CommandIDs.gitToggleSimpleStaging });
-
-  menu.addItem({ command: CommandIDs.gitToggleDoubleClickDiff });
 
   menu.addItem({ type: 'separator' });
 
@@ -2038,6 +2073,10 @@ export function addFileBrowserContextMenu(
     }
 
     const selectorNotDir = '.jp-DirListing-item[data-isdir="false"]';
+    // Ownership is handed to the application context menu right below, which
+    // outlives this extension: `addFileBrowserContextMenu` only runs at plugin
+    // activation, so the submenu lives for the whole session.
+    // eslint-disable-next-line jupyter/require-disposable-ownership
     gitMenu = new GitMenu({ commands: contextMenu.menu.commands });
     gitMenu.title.label = trans.__('Git');
     gitMenu.title.icon = gitIcon.bindprops({ stylesheet: 'menuItem' });

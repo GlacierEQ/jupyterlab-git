@@ -29,11 +29,29 @@
       "description": "Display Git extension status updates in the JupyterLab status bar. If true, the extension displays status updates in the JupyterLab status bar, such as when pulling and pushing changes, switching branches, and polling for changes. Depending on the level of extension activity, some users may find the status updates distracting. In which case, setting this to false should reduce visual noise.",
       "default": true
     },
-    "doubleClickDiff": {
-      "type": "boolean",
-      "title": "Show diff on double click",
-      "description": "If true, double clicking a file in the list of changed files will open a diff.",
-      "default": false
+    "fileClickAction": {
+      "type": "string",
+      "title": "File click action",
+      "description": "What happens when you click or double-click a file in the Git panel file list.",
+      "oneOf": [
+        {
+          "const": "open-on-double",
+          "title": "Double click opens the file"
+        },
+        {
+          "const": "diff-on-double",
+          "title": "Double click opens a diff"
+        },
+        {
+          "const": "diff-on-single",
+          "title": "Single click opens a diff"
+        },
+        {
+          "const": "select-only",
+          "title": "Click only selects the file"
+        }
+      ],
+      "default": "open-on-double"
     },
     "historyCount": {
       "type": "integer",
@@ -59,6 +77,22 @@
       "description": "If true, use a simplified concept of staging. Only files with changes are shown (instead of showing staged/changed/untracked), and all files with changes will be automatically staged",
       "default": false
     },
+    "commitBoxPosition": {
+      "type": "string",
+      "title": "Commit box position",
+      "description": "Where the commit message box appears in the Git panel.",
+      "oneOf": [
+        {
+          "const": "top",
+          "title": "Above the list of changed files"
+        },
+        {
+          "const": "bottom",
+          "title": "Below the list of changed files"
+        }
+      ],
+      "default": "top"
+    },
     "commitAndPush": {
       "type": "boolean",
       "title": "Trigger push on commit",
@@ -82,6 +116,77 @@
       "title": "Hide hidden file warning",
       "description": "If true, the warning popup when opening the .gitignore file without hidden files will not be displayed.",
       "default": false
+    },
+    "clearOutputsBeforeCommit": {
+      "type": ["boolean", "null"],
+      "title": "Clear outputs before commit",
+      "description": "If true, notebook outputs will be cleared before committing. If false, outputs are kept. If null, ask each time.",
+      "default": null
+    },
+    "toolbar": {
+      "title": "Git panel toolbar items",
+      "description": "Note: To disable a toolbar item,\ncopy it to User Preferences and add the\n\"disabled\" key. The following example will disable the refresh button:\n{\n  \"toolbar\": [\n    {\n      \"name\": \"refresh\",\n      \"disabled\": true\n    }\n  ]\n}\n\nToolbar description:",
+      "items": {
+        "$ref": "#/definitions/toolbarItem"
+      },
+      "type": "array",
+      "default": []
+    }
+  },
+  "definitions": {
+    "toolbarItem": {
+      "properties": {
+        "name": {
+          "title": "Unique name",
+          "type": "string"
+        },
+        "args": {
+          "title": "Command arguments",
+          "type": "object"
+        },
+        "command": {
+          "title": "Command id",
+          "type": "string",
+          "default": ""
+        },
+        "disabled": {
+          "title": "Whether the item is ignored or not",
+          "type": "boolean",
+          "default": false
+        },
+        "icon": {
+          "title": "Item icon id",
+          "description": "If defined, it will override the command icon",
+          "type": "string"
+        },
+        "label": {
+          "title": "Item label",
+          "description": "If defined, it will override the command label",
+          "type": "string"
+        },
+        "caption": {
+          "title": "Item caption",
+          "description": "If defined, it will override the command caption",
+          "type": "string"
+        },
+        "type": {
+          "title": "Item type",
+          "type": "string",
+          "oneOf": [
+            { "const": "command", "title": "Command" },
+            { "const": "spacer", "title": "Spacer" }
+          ]
+        },
+        "rank": {
+          "title": "Item rank",
+          "type": "number",
+          "minimum": 0,
+          "default": 50
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false,
+      "type": "object"
     }
   },
   "jupyter.lab.shortcuts": [
@@ -135,9 +240,6 @@
           },
           {
             "command": "git:toggle-simple-staging"
-          },
-          {
-            "command": "git:toggle-double-click-diff"
           },
           {
             "type": "separator"
@@ -198,6 +300,15 @@
     "domain": "jupyterlab_git"
   },
   "jupyter.lab.toolbars": {
-    "FileBrowser": [{ "name": "gitClone", "rank": 31 }]
-  }
+    "FileBrowser": [{ "name": "gitClone", "rank": 31 }],
+    "Git": [
+      { "name": "repository", "rank": 10 },
+      { "name": "branch", "rank": 20 },
+      { "name": "spacer", "type": "spacer", "rank": 50 },
+      { "name": "pull", "rank": 60 },
+      { "name": "push", "rank": 70 },
+      { "name": "refresh", "rank": 80 }
+    ]
+  },
+  "jupyter.lab.transform": true
 }

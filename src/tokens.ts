@@ -20,6 +20,11 @@ export interface IGitExtension extends IDisposable {
   branches: Git.IBranch[];
 
   /**
+   * The list of remotes in the current repo
+   */
+  remotes: Git.IGitRemote[];
+
+  /**
    * The list of tags in the current repo
    */
   tagsList: Git.ITag[];
@@ -48,6 +53,11 @@ export interface IGitExtension extends IDisposable {
    * A signal emitted when the tags of the Git repository changes.
    */
   readonly tagsChanged: ISignal<IGitExtension, void>;
+
+  /**
+   * A signal emitted when the submodules of the Git repository change.
+   */
+  readonly submodulesChanged: ISignal<IGitExtension, void>;
 
   /**
    * Top level path of the current Git repository
@@ -116,6 +126,11 @@ export interface IGitExtension extends IDisposable {
   readonly taskChanged: ISignal<IGitExtension, string>;
 
   /**
+   * The task currently broadcast by `taskChanged`, or null when none is pending.
+   */
+  readonly currentTask: string | null;
+
+  /**
    * A signal emitted when the current file selected for history of the Git repository changes.
    */
   readonly selectedHistoryFileChanged: ISignal<
@@ -130,6 +145,11 @@ export interface IGitExtension extends IDisposable {
     IGitExtension,
     Git.IRemoteChangedNotification | null
   >;
+
+  /**
+   * A signal emitted when the list of remotes of the Git repository changes.
+   */
+  readonly remotesChanged: ISignal<IGitExtension, void>;
 
   /**
    * A signal emitted indicating whether there are dirty (e.g., unsaved) staged files.
@@ -196,22 +216,6 @@ export interface IGitExtension extends IDisposable {
    * @throws {ServerConnection.NetworkError} If the request cannot be made
    */
   addRemote(url: string, name?: string): Promise<void>;
-
-  /**
-   * Retrieve the repository commit log.
-   *
-   * ## Notes
-   *
-   * -  This API can be used to implicitly check if the current folder is a Git repository.
-   *
-   * @param count - number of commits to retrieve
-   * @returns promise which resolves upon retrieving the repository commit log
-   *
-   * @throws {Git.NotInRepository} If the current path is not a Git repository
-   * @throws {Git.GitResponseError} If the server response is not ok
-   * @throws {ServerConnection.NetworkError} If the request cannot be made
-   */
-  allHistory(historyCount?: number): Promise<Git.IAllHistory>;
 
   /**
    * Apply a given stash
@@ -557,6 +561,23 @@ export interface IGitExtension extends IDisposable {
   refreshDirtyStatus(): Promise<void>;
 
   /**
+   * Refresh the list of remotes of the current repository.
+   *
+   * Emit remotesChanged if the list of remotes changes.
+   *
+   * ## Notes
+   *
+   * -   The cached list of remotes is kept on failure, unless the current
+   *     path is not a Git repository anymore.
+   *
+   * @returns promise which resolves upon refreshing the remotes
+   *
+   * @throws {Git.GitResponseError} If the server response is not ok
+   * @throws {ServerConnection.NetworkError} If the request cannot be made
+   */
+  refreshRemotes(): Promise<void>;
+
+  /**
    * Request Git status refresh
    */
   refreshStatus(): Promise<void>;
@@ -572,6 +593,18 @@ export interface IGitExtension extends IDisposable {
   checkRemoteChangeNotified(): Promise<void>;
 
   /**
+   * Remove a remote repository by name
+   *
+   * @param name - name of the remote to remove
+   * @returns promise which resolves upon removing the remote
+   *
+   * @throws {Git.NotInRepository} If the current path is not a Git repository
+   * @throws {Git.GitResponseError} If the server response is not ok
+   * @throws {ServerConnection.NetworkError} If the request cannot be made
+   */
+  removeRemote(name: string): Promise<void>;
+
+  /**
    * Register a new diff provider for specified file extensions
    *
    * @param fileExtensions File extension list
@@ -582,6 +615,17 @@ export interface IGitExtension extends IDisposable {
     fileExtensions: string[],
     factory: Git.Diff.Factory
   ): void;
+
+  /**
+   * Register a fallback diff provider used for any text file that does not
+   * have an extension-specific provider registered.
+   *
+   * Only one fallback provider can be registered at a time; subsequent
+   * calls replace the previous fallback.
+   *
+   * @param factory Callback to use for text files without a specific provider
+   */
+  registerFallbackDiffProvider(factory: Git.Diff.Factory): void;
 
   /**
    * Move files from the "staged" to the "unstaged" area.
@@ -627,6 +671,23 @@ export interface IGitExtension extends IDisposable {
    * @throws {ServerConnection.NetworkError} If the request cannot be made
    */
   revertCommit(message: string, hash: string): Promise<void>;
+
+  /**
+   * Checks if the hostname is a known host
+   *
+   * @param hostname - the host name to be checked
+   * @returns A boolean indicating that the host is a known one
+   *
+   * @throws {ServerConnection.NetworkError} If the request cannot be made
+   */
+  checkKnownHost(hostname: string): Promise<boolean>;
+
+  /**
+   * Adds a hostname to the list of known host files
+   * @param hostname - the hostname to be added
+   * @throws {ServerConnection.NetworkError} If the request cannot be made
+   */
+  addHostToKnownList(hostname: string): Promise<void>;
 
   /**
    * Get the prefix path of a directory 'path',
@@ -680,6 +741,16 @@ export interface IGitExtension extends IDisposable {
 }
 
 export namespace Git {
+  /**
+   * Possible values of the `fileClickAction` setting controlling what
+   * happens when clicking or double-clicking a file in the Git panel.
+   */
+  export type FileClickAction =
+    | 'select-only'
+    | 'open-on-double'
+    | 'diff-on-double'
+    | 'diff-on-single';
+
   export namespace Diff {
     /**
      * Diff widget interface
@@ -722,6 +793,10 @@ export namespace Git {
        * Application translator object
        */
       translator?: ITranslator;
+      /**
+       * Server connection settings for API requests
+       */
+      serverSettings?: ServerConnection.ISettings;
     }
 
     /**
@@ -861,20 +936,6 @@ export namespace Git {
      * Cherry-pick in progress
      */
     CHERRY_PICKING
-  }
-
-  /**
-   * Interface for GitAllHistory request result,
-   * has all repo information
-   */
-  export interface IAllHistory {
-    code: number;
-    data?: {
-      show_top_level?: IShowTopLevelResult;
-      branch?: IBranchResult;
-      log?: ILogResult;
-      status?: IStatusResult;
-    };
   }
 
   /**
@@ -1018,6 +1079,8 @@ export namespace Git {
       insertions: string;
       deletions: string;
       filename: string;
+      // when file has been relocated
+      previous_filename?: string;
       filetype?: DocumentRegistry.IFileType;
     }[];
   }
@@ -1394,6 +1457,53 @@ export enum ContextCommandIDs {
 }
 
 /**
+ * The context menu commands for a file, by its status.
+ */
+export type ContextCommands = Record<
+  NonNullable<Git.Status>,
+  ContextCommandIDs[]
+>;
+
+export const CONTEXT_COMMANDS: ContextCommands = {
+  'partially-staged': [
+    ContextCommandIDs.gitFileOpen,
+    ContextCommandIDs.gitFileUnstage,
+    ContextCommandIDs.gitFileDiff,
+    ContextCommandIDs.gitFileHistory
+  ],
+  'remote-changed': [ContextCommandIDs.gitFileOpen],
+  unstaged: [
+    ContextCommandIDs.gitFileOpen,
+    ContextCommandIDs.gitFileStage,
+    ContextCommandIDs.gitFileDiscard,
+    ContextCommandIDs.gitFileDiff,
+    ContextCommandIDs.gitFileHistory
+  ],
+  untracked: [
+    ContextCommandIDs.gitFileOpen,
+    ContextCommandIDs.gitFileTrack,
+    ContextCommandIDs.gitIgnore,
+    ContextCommandIDs.gitIgnoreExtension,
+    ContextCommandIDs.gitFileDelete
+  ],
+  staged: [
+    ContextCommandIDs.gitFileOpen,
+    ContextCommandIDs.gitFileUnstage,
+    ContextCommandIDs.gitFileDiff,
+    ContextCommandIDs.gitCommitAmendStaged,
+    ContextCommandIDs.gitFileHistory
+  ],
+  unmodified: [ContextCommandIDs.gitFileHistory],
+  unmerged: [ContextCommandIDs.gitFileDiff],
+  stashed: [ContextCommandIDs.gitFileStashPop]
+};
+
+/**
+ * Toolbar factory name of the Git panel toolbar.
+ */
+export const GIT_PANEL_TOOLBAR_FACTORY = 'Git';
+
+/**
  * The command IDs used by the git plugin.
  */
 export enum CommandIDs {
@@ -1402,7 +1512,6 @@ export enum CommandIDs {
   gitInit = 'git:init',
   gitOpenUrl = 'git:open-url',
   gitToggleSimpleStaging = 'git:toggle-simple-staging',
-  gitToggleDoubleClickDiff = 'git:toggle-double-click-diff',
   gitManageRemote = 'git:manage-remote',
   gitClone = 'git:clone',
   gitMerge = 'git:merge',

@@ -2,6 +2,342 @@
 
 <!-- <START NEW CHANGELOG ENTRY> -->
 
+## 0.55.0
+
+([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.54.1...9455424a6b7c7fbd45c6277a96dcbf9f644c492f))
+
+### Enhancements made
+
+- Update `jupyter/eslint-plugin`, improve initial load performance [#1535](https://github.com/jupyterlab/jupyterlab-git/pull/1535) ([@krassowski](https://github.com/krassowski), [@jtpio](https://github.com/jtpio))
+- Improve Git panel UX [#1517](https://github.com/jupyterlab/jupyterlab-git/pull/1517) ([@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski), [@nakul-py](https://github.com/nakul-py))
+
+### Bugs fixed
+
+- Reject branches starting with hyphens to prevent shell injections [#1548](https://github.com/jupyterlab/jupyterlab-git/pull/1548) ([@Yann-P](https://github.com/Yann-P), [@claude](https://github.com/claude), [@jtpio](https://github.com/jtpio))
+- Fix the Git panel toolbar overflowing on the Changes section [#1546](https://github.com/jupyterlab/jupyterlab-git/pull/1546) ([@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+- Fix the commit comparison for renamed files and paths with spaces [#1544](https://github.com/jupyterlab/jupyterlab-git/pull/1544) ([@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+- Show only unstaged changes when diffing a file from the Changed list [#1538](https://github.com/jupyterlab/jupyterlab-git/pull/1538) ([@jtpio](https://github.com/jtpio))
+- Fix the `INDEX` content of binary files [#1537](https://github.com/jupyterlab/jupyterlab-git/pull/1537) ([@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+- Add environment variable inheritance to git status and branch API calls [#1417](https://github.com/jupyterlab/jupyterlab-git/pull/1417) ([@nsingl00](https://github.com/nsingl00), [@HaudinFlorence](https://github.com/HaudinFlorence), [@Zsailer](https://github.com/Zsailer), [@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+
+### Maintenance and upkeep improvements
+
+- Record the README screencast with Playwright [#1545](https://github.com/jupyterlab/jupyterlab-git/pull/1545) ([@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+- Skip check release when running CI on forks [#1534](https://github.com/jupyterlab/jupyterlab-git/pull/1534) ([@telamonian](https://github.com/telamonian), [@krassowski](https://github.com/krassowski))
+- Bump `@jupyter/eslint-plugin` to `^1.1.0` [#1525](https://github.com/jupyterlab/jupyterlab-git/pull/1525) ([@Darshan808](https://github.com/Darshan808), [@jtpio](https://github.com/jtpio))
+- Fix Check Links on CI [#1516](https://github.com/jupyterlab/jupyterlab-git/pull/1516) ([@jtpio](https://github.com/jtpio))
+- Update to `jupyter-builder` for building the extension [#1515](https://github.com/jupyterlab/jupyterlab-git/pull/1515) ([@jtpio](https://github.com/jtpio))
+
+### Other merged PRs
+
+- Bump brace-expansion from 1.1.16 to 1.1.21 [#1543](https://github.com/jupyterlab/jupyterlab-git/pull/1543) ([@jtpio](https://github.com/jtpio))
+- Bump dompurify from 3.4.13 to 3.4.16 in /ui-tests [#1542](https://github.com/jupyterlab/jupyterlab-git/pull/1542) ([@jtpio](https://github.com/jtpio))
+- Bump brace-expansion from 1.1.18 to 1.1.21 in /ui-tests [#1541](https://github.com/jupyterlab/jupyterlab-git/pull/1541) ([@jtpio](https://github.com/jtpio))
+- Bump js-yaml from 3.15.1 to 3.15.2 [#1533](https://github.com/jupyterlab/jupyterlab-git/pull/1533) ([@jtpio](https://github.com/jtpio))
+- Bump browserslist from 4.28.2 to 4.28.9 [#1532](https://github.com/jupyterlab/jupyterlab-git/pull/1532) ([@jtpio](https://github.com/jtpio))
+- Bump nanoid from 3.3.17 to 3.3.18 [#1526](https://github.com/jupyterlab/jupyterlab-git/pull/1526) ([@jtpio](https://github.com/jtpio))
+- Bump postcss from 8.5.16 to 8.5.26 in /ui-tests [#1523](https://github.com/jupyterlab/jupyterlab-git/pull/1523) ([@jtpio](https://github.com/jtpio))
+- Bump js-yaml from 3.15.0 to 3.15.1 [#1522](https://github.com/jupyterlab/jupyterlab-git/pull/1522) ([@jtpio](https://github.com/jtpio))
+- Bump dompurify from 3.4.12 to 3.4.13 in /ui-tests [#1521](https://github.com/jupyterlab/jupyterlab-git/pull/1521) ([@jtpio](https://github.com/jtpio))
+- Bump mermaid from 11.16.0 to 11.16.1 in /ui-tests [#1519](https://github.com/jupyterlab/jupyterlab-git/pull/1519) ([@jtpio](https://github.com/jtpio))
+- Bump brace-expansion from 1.1.16 to 1.1.18 in /ui-tests [#1514](https://github.com/jupyterlab/jupyterlab-git/pull/1514) ([@jtpio](https://github.com/jtpio))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2026-08-03&to=2026-10-07&type=c))
+
+@claude ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Aclaude+updated%3A2026-08-03..2026-10-07&type=Issues)) | @Darshan808 ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3ADarshan808+updated%3A2026-08-03..2026-10-07&type=Issues)) | @HaudinFlorence ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3AHaudinFlorence+updated%3A2026-08-03..2026-10-07&type=Issues)) | @jtpio ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2026-08-03..2026-10-07&type=Issues)) | @krassowski ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Akrassowski+updated%3A2026-08-03..2026-10-07&type=Issues)) | @nakul-py ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Anakul-py+updated%3A2026-08-03..2026-10-07&type=Issues)) | @nsingl00 ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ansingl00+updated%3A2026-08-03..2026-10-07&type=Issues)) | @telamonian ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Atelamonian+updated%3A2026-08-03..2026-10-07&type=Issues)) | @Yann-P ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3AYann-P+updated%3A2026-08-03..2026-10-07&type=Issues)) | @Zsailer ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3AZsailer+updated%3A2026-08-03..2026-10-07&type=Issues))
+
+<!-- <END NEW CHANGELOG ENTRY> -->
+
+## 0.54.1
+
+([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.54.0...934b086265595578382ed85c1723d2bf1d1c3bee))
+
+### Bugs fixed
+
+- Fix push buttons [#1500](https://github.com/jupyterlab/jupyterlab-git/pull/1500) ([@jtpio](https://github.com/jtpio))
+
+### Maintenance and upkeep improvements
+
+- Bump nodejs to 22 in the binder environment [#1510](https://github.com/jupyterlab/jupyterlab-git/pull/1510) ([@jtpio](https://github.com/jtpio))
+- Fix UI tests JupyterLab 4.6 [#1496](https://github.com/jupyterlab/jupyterlab-git/pull/1496) ([@jtpio](https://github.com/jtpio))
+- Migrates the linting setup to ESLint v9. [#1491](https://github.com/jupyterlab/jupyterlab-git/pull/1491) ([@Darshan808](https://github.com/Darshan808), [@jtpio](https://github.com/jtpio))
+- Fix commit-diff UI test after diff banner sanitization [#1487](https://github.com/jupyterlab/jupyterlab-git/pull/1487) ([@jtpio](https://github.com/jtpio))
+
+### Documentation improvements
+
+- Fix changelog for 0.54.0 [#1486](https://github.com/jupyterlab/jupyterlab-git/pull/1486) ([@jtpio](https://github.com/jtpio))
+
+### Other merged PRs
+
+- Bump vega-selections from 5.6.0 to 5.6.3 in /ui-tests [#1509](https://github.com/jupyterlab/jupyterlab-git/pull/1509) ([@jtpio](https://github.com/jtpio))
+- Bump dompurify from 3.4.11 to 3.4.12 in /ui-tests [#1507](https://github.com/jupyterlab/jupyterlab-git/pull/1507) ([@jtpio](https://github.com/jtpio))
+- Bump shell-quote from 1.8.4 to 1.10.0 [#1506](https://github.com/jupyterlab/jupyterlab-git/pull/1506) ([@jtpio](https://github.com/jtpio))
+- Bump brace-expansion from 1.1.14 to 1.1.16 in /ui-tests [#1505](https://github.com/jupyterlab/jupyterlab-git/pull/1505) ([@jtpio](https://github.com/jtpio))
+- Bump brace-expansion from 1.1.11 to 1.1.16 [#1503](https://github.com/jupyterlab/jupyterlab-git/pull/1503) ([@jtpio](https://github.com/jtpio))
+- Bump ws from 8.17.1 to 8.21.1 in /ui-tests [#1502](https://github.com/jupyterlab/jupyterlab-git/pull/1502) ([@jtpio](https://github.com/jtpio))
+- Bump @tootallnate/once from 2.0.0 to 2.0.1 [#1498](https://github.com/jupyterlab/jupyterlab-git/pull/1498) ([@jtpio](https://github.com/jtpio))
+- Bump postcss from 8.4.6 to 8.5.16 in /ui-tests [#1497](https://github.com/jupyterlab/jupyterlab-git/pull/1497) ([@jtpio](https://github.com/jtpio))
+- Bump js-yaml from 3.14.2 to 3.15.0 [#1495](https://github.com/jupyterlab/jupyterlab-git/pull/1495) ([@jtpio](https://github.com/jtpio))
+- Bump form-data from 4.0.4 to 4.0.6 [#1489](https://github.com/jupyterlab/jupyterlab-git/pull/1489) ([@jtpio](https://github.com/jtpio))
+- Bump ws from 8.20.1 to 8.21.0 [#1488](https://github.com/jupyterlab/jupyterlab-git/pull/1488) ([@jtpio](https://github.com/jtpio))
+- Bump @babel/plugin-transform-modules-systemjs from 7.23.0 to 7.29.4 [#1475](https://github.com/jupyterlab/jupyterlab-git/pull/1475) ([@jtpio](https://github.com/jtpio))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2026-06-17&to=2026-08-03&type=c))
+
+@Darshan808 ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3ADarshan808+updated%3A2026-06-17..2026-08-03&type=Issues)) | @jtpio ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2026-06-17..2026-08-03&type=Issues))
+
+## 0.54.0
+
+([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.53.0...af267598e7437993c02a14101db41c75809a7f88))
+
+### Enhancements made
+
+- Git panel UI tweaks [#1480](https://github.com/jupyterlab/jupyterlab-git/pull/1480) ([@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+- Switch to using an Accordion Panel [#1474](https://github.com/jupyterlab/jupyterlab-git/pull/1474) ([@jtpio](https://github.com/jtpio), [@alexblanchard0808-boop](https://github.com/alexblanchard0808-boop), [@krassowski](https://github.com/krassowski))
+- Move the diff functionality to separate plugins [#1465](https://github.com/jupyterlab/jupyterlab-git/pull/1465) ([@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+
+### Maintenance and upkeep improvements
+
+- Fix broken all-contributors emoji key link in README [#1484](https://github.com/jupyterlab/jupyterlab-git/pull/1484) ([@jtpio](https://github.com/jtpio))
+- Fix root `pyproject.toml` [#1466](https://github.com/jupyterlab/jupyterlab-git/pull/1466) ([@jtpio](https://github.com/jtpio), [@djangoliv](https://github.com/djangoliv), [@krassowski](https://github.com/krassowski))
+
+### Other merged PRs
+
+- Bump @babel/core from 7.23.0 to 7.29.6 [#1485](https://github.com/jupyterlab/jupyterlab-git/pull/1485) ([@jtpio](https://github.com/jtpio))
+- Bump shell-quote from 1.7.3 to 1.8.4 [#1483](https://github.com/jupyterlab/jupyterlab-git/pull/1483) ([@jtpio](https://github.com/jtpio))
+- Bump @tootallnate/once from 2.0.0 to 2.0.1 in /ui-tests [#1481](https://github.com/jupyterlab/jupyterlab-git/pull/1481) ([@jtpio](https://github.com/jtpio))
+- Bump lodash from 4.17.23 to 4.18.1 [#1479](https://github.com/jupyterlab/jupyterlab-git/pull/1479) ([@jtpio](https://github.com/jtpio))
+- Bump ws from 8.17.1 to 8.20.1 [#1478](https://github.com/jupyterlab/jupyterlab-git/pull/1478) ([@jtpio](https://github.com/jtpio))
+- Bump systeminformation from 5.31.1 to 5.31.6 in /ui-tests [#1476](https://github.com/jupyterlab/jupyterlab-git/pull/1476) ([@jtpio](https://github.com/jtpio))
+- Bump flatted from 3.2.7 to 3.4.2 [#1473](https://github.com/jupyterlab/jupyterlab-git/pull/1473) ([@jtpio](https://github.com/jtpio))
+- Bump yaml from 1.10.2 to 1.10.3 [#1472](https://github.com/jupyterlab/jupyterlab-git/pull/1472) ([@jtpio](https://github.com/jtpio))
+- Bump picomatch from 2.3.1 to 2.3.2 [#1471](https://github.com/jupyterlab/jupyterlab-git/pull/1471) ([@jtpio](https://github.com/jtpio))
+- Bump brace-expansion from 1.1.12 to 1.1.14 in /ui-tests [#1470](https://github.com/jupyterlab/jupyterlab-git/pull/1470) ([@jtpio](https://github.com/jtpio))
+- Bump postcss from 8.4.31 to 8.5.14 [#1469](https://github.com/jupyterlab/jupyterlab-git/pull/1469) ([@jtpio](https://github.com/jtpio))
+- Bump lodash-es from 4.17.23 to 4.18.1 [#1468](https://github.com/jupyterlab/jupyterlab-git/pull/1468) ([@jtpio](https://github.com/jtpio))
+- Bump lodash from 4.17.23 to 4.18.1 in /ui-tests [#1467](https://github.com/jupyterlab/jupyterlab-git/pull/1467) ([@jtpio](https://github.com/jtpio))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2026-04-30&to=2026-06-16&type=c))
+
+@alexblanchard0808-boop ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Aalexblanchard0808-boop+updated%3A2026-04-30..2026-06-16&type=Issues)) | @djangoliv ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Adjangoliv+updated%3A2026-04-30..2026-06-16&type=Issues)) | @jtpio ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2026-04-30..2026-06-16&type=Issues)) | @krassowski ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Akrassowski+updated%3A2026-04-30..2026-06-16&type=Issues))
+
+## 0.54.0a1
+
+([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.54.0a0...781591d4ed36d071a21b0decd0e08814021dbe8c))
+
+### Enhancements made
+
+- Git panel UI tweaks [#1480](https://github.com/jupyterlab/jupyterlab-git/pull/1480) ([@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+
+### Other merged PRs
+
+- Bump lodash from 4.17.23 to 4.18.1 [#1479](https://github.com/jupyterlab/jupyterlab-git/pull/1479) ([@jtpio](https://github.com/jtpio))
+- Bump ws from 8.17.1 to 8.20.1 [#1478](https://github.com/jupyterlab/jupyterlab-git/pull/1478) ([@jtpio](https://github.com/jtpio))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2026-05-19&to=2026-05-21&type=c))
+
+@jtpio ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2026-05-19..2026-05-21&type=Issues)) | @krassowski ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Akrassowski+updated%3A2026-05-19..2026-05-21&type=Issues))
+
+## 0.54.0a0
+
+([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.53.0...bd6fc650c3264f32cf14d7d3e6919b927ea65dbf))
+
+### Enhancements made
+
+- Switch to using an Accordion Panel [#1474](https://github.com/jupyterlab/jupyterlab-git/pull/1474) ([@jtpio](https://github.com/jtpio), [@alexblanchard0808-boop](https://github.com/alexblanchard0808-boop), [@krassowski](https://github.com/krassowski))
+- Move the diff functionality to separate plugins [#1465](https://github.com/jupyterlab/jupyterlab-git/pull/1465) ([@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+
+### Maintenance and upkeep improvements
+
+- Fix root `pyproject.toml` [#1466](https://github.com/jupyterlab/jupyterlab-git/pull/1466) ([@jtpio](https://github.com/jtpio), [@djangoliv](https://github.com/djangoliv), [@krassowski](https://github.com/krassowski))
+
+### Other merged PRs
+
+- Bump systeminformation from 5.31.1 to 5.31.6 in /ui-tests [#1476](https://github.com/jupyterlab/jupyterlab-git/pull/1476) ([@jtpio](https://github.com/jtpio))
+- Bump flatted from 3.2.7 to 3.4.2 [#1473](https://github.com/jupyterlab/jupyterlab-git/pull/1473) ([@jtpio](https://github.com/jtpio))
+- Bump yaml from 1.10.2 to 1.10.3 [#1472](https://github.com/jupyterlab/jupyterlab-git/pull/1472) ([@jtpio](https://github.com/jtpio))
+- Bump picomatch from 2.3.1 to 2.3.2 [#1471](https://github.com/jupyterlab/jupyterlab-git/pull/1471) ([@jtpio](https://github.com/jtpio))
+- Bump brace-expansion from 1.1.12 to 1.1.14 in /ui-tests [#1470](https://github.com/jupyterlab/jupyterlab-git/pull/1470) ([@jtpio](https://github.com/jtpio))
+- Bump postcss from 8.4.31 to 8.5.14 [#1469](https://github.com/jupyterlab/jupyterlab-git/pull/1469) ([@jtpio](https://github.com/jtpio))
+- Bump lodash-es from 4.17.23 to 4.18.1 [#1468](https://github.com/jupyterlab/jupyterlab-git/pull/1468) ([@jtpio](https://github.com/jtpio))
+- Bump lodash from 4.17.23 to 4.18.1 in /ui-tests [#1467](https://github.com/jupyterlab/jupyterlab-git/pull/1467) ([@jtpio](https://github.com/jtpio))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2026-04-30&to=2026-05-19&type=c))
+
+@alexblanchard0808-boop ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Aalexblanchard0808-boop+updated%3A2026-04-30..2026-05-19&type=Issues)) | @djangoliv ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Adjangoliv+updated%3A2026-04-30..2026-05-19&type=Issues)) | @jtpio ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2026-04-30..2026-05-19&type=Issues)) | @krassowski ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Akrassowski+updated%3A2026-04-30..2026-05-19&type=Issues))
+
+## 0.53.0
+
+([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.52.0...2419e271644fc22627835bf974557cca8c0883d0))
+
+### Enhancements made
+
+- refactor: remove Tornado dependency from git.py [#1453](https://github.com/jupyterlab/jupyterlab-git/pull/1453) ([@djangoliv](https://github.com/djangoliv), [@davidbrochart](https://github.com/davidbrochart), [@jtpio](https://github.com/jtpio))
+
+### Bugs fixed
+
+- Avoid 500 errors when the repo does not have commits yet [#1462](https://github.com/jupyterlab/jupyterlab-git/pull/1462) ([@jtpio](https://github.com/jtpio), [@djangoliv](https://github.com/djangoliv))
+- fix: GitCloneForm checkboxes return correct booleans [#1457](https://github.com/jupyterlab/jupyterlab-git/pull/1457) ([@djangoliv](https://github.com/djangoliv), [@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+
+### Maintenance and upkeep improvements
+
+- Dependabot PRs [#1463](https://github.com/jupyterlab/jupyterlab-git/pull/1463) ([@jtpio](https://github.com/jtpio))
+- Fix check release [#1461](https://github.com/jupyterlab/jupyterlab-git/pull/1461) ([@jtpio](https://github.com/jtpio), [@djangoliv](https://github.com/djangoliv))
+- fix: read version from package.json instead of hatch at workspace root [#1460](https://github.com/jupyterlab/jupyterlab-git/pull/1460) ([@djangoliv](https://github.com/djangoliv), [@jtpio](https://github.com/jtpio))
+- Drop Python 3.9 on CI [#1455](https://github.com/jupyterlab/jupyterlab-git/pull/1455) ([@jtpio](https://github.com/jtpio))
+- refactor: remove unused GitAllHistoryHandler endpoint [#1454](https://github.com/jupyterlab/jupyterlab-git/pull/1454) ([@djangoliv](https://github.com/djangoliv), [@jtpio](https://github.com/jtpio))
+- Update snapshots bot checkout and permission check [#1441](https://github.com/jupyterlab/jupyterlab-git/pull/1441) ([@martinRenou](https://github.com/martinRenou), [@krassowski](https://github.com/krassowski))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2026-03-02&to=2026-04-30&type=c))
+
+@davidbrochart ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Adavidbrochart+updated%3A2026-03-02..2026-04-30&type=Issues)) | @djangoliv ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Adjangoliv+updated%3A2026-03-02..2026-04-30&type=Issues)) | @jtpio ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2026-03-02..2026-04-30&type=Issues)) | @krassowski ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Akrassowski+updated%3A2026-03-02..2026-04-30&type=Issues)) | @martinRenou ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3AmartinRenou+updated%3A2026-03-02..2026-04-30&type=Issues))
+
+## 0.53.0a1
+
+([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.52.0...786a0c0833262d868d315ee028361fb37349d55e))
+
+### Enhancements made
+
+- refactor: remove Tornado dependency from git.py [#1453](https://github.com/jupyterlab/jupyterlab-git/pull/1453) ([@djangoliv](https://github.com/djangoliv), [@davidbrochart](https://github.com/davidbrochart), [@jtpio](https://github.com/jtpio))
+
+### Bugs fixed
+
+- fix: GitCloneForm checkboxes return correct booleans [#1457](https://github.com/jupyterlab/jupyterlab-git/pull/1457) ([@djangoliv](https://github.com/djangoliv), [@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+
+### Maintenance and upkeep improvements
+
+- Fix check release [#1461](https://github.com/jupyterlab/jupyterlab-git/pull/1461) ([@jtpio](https://github.com/jtpio), [@djangoliv](https://github.com/djangoliv))
+- fix: read version from package.json instead of hatch at workspace root [#1460](https://github.com/jupyterlab/jupyterlab-git/pull/1460) ([@djangoliv](https://github.com/djangoliv), [@jtpio](https://github.com/jtpio))
+- Drop Python 3.9 on CI [#1455](https://github.com/jupyterlab/jupyterlab-git/pull/1455) ([@jtpio](https://github.com/jtpio))
+- refactor: remove unused GitAllHistoryHandler endpoint [#1454](https://github.com/jupyterlab/jupyterlab-git/pull/1454) ([@djangoliv](https://github.com/djangoliv), [@jtpio](https://github.com/jtpio))
+- Update snapshots bot checkout and permission check [#1441](https://github.com/jupyterlab/jupyterlab-git/pull/1441) ([@martinRenou](https://github.com/martinRenou), [@krassowski](https://github.com/krassowski))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2026-03-02&to=2026-04-27&type=c))
+
+@davidbrochart ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Adavidbrochart+updated%3A2026-03-02..2026-04-27&type=Issues)) | @djangoliv ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Adjangoliv+updated%3A2026-03-02..2026-04-27&type=Issues)) | @jtpio ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2026-03-02..2026-04-27&type=Issues)) | @krassowski ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Akrassowski+updated%3A2026-03-02..2026-04-27&type=Issues)) | @martinRenou ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3AmartinRenou+updated%3A2026-03-02..2026-04-27&type=Issues))
+
+## 0.53.0a0
+
+([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.52.0...786a0c0833262d868d315ee028361fb37349d55e))
+
+### Enhancements made
+
+- refactor: remove Tornado dependency from git.py [#1453](https://github.com/jupyterlab/jupyterlab-git/pull/1453) ([@djangoliv](https://github.com/djangoliv), [@davidbrochart](https://github.com/davidbrochart), [@jtpio](https://github.com/jtpio))
+
+### Bugs fixed
+
+- fix: GitCloneForm checkboxes return correct booleans [#1457](https://github.com/jupyterlab/jupyterlab-git/pull/1457) ([@djangoliv](https://github.com/djangoliv), [@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+
+### Maintenance and upkeep improvements
+
+- Fix check release [#1461](https://github.com/jupyterlab/jupyterlab-git/pull/1461) ([@jtpio](https://github.com/jtpio), [@djangoliv](https://github.com/djangoliv))
+- fix: read version from package.json instead of hatch at workspace root [#1460](https://github.com/jupyterlab/jupyterlab-git/pull/1460) ([@djangoliv](https://github.com/djangoliv), [@jtpio](https://github.com/jtpio))
+- Drop Python 3.9 on CI [#1455](https://github.com/jupyterlab/jupyterlab-git/pull/1455) ([@jtpio](https://github.com/jtpio))
+- refactor: remove unused GitAllHistoryHandler endpoint [#1454](https://github.com/jupyterlab/jupyterlab-git/pull/1454) ([@djangoliv](https://github.com/djangoliv), [@jtpio](https://github.com/jtpio))
+- Update snapshots bot checkout and permission check [#1441](https://github.com/jupyterlab/jupyterlab-git/pull/1441) ([@martinRenou](https://github.com/martinRenou), [@krassowski](https://github.com/krassowski))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2026-03-02&to=2026-04-27&type=c))
+
+@davidbrochart ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Adavidbrochart+updated%3A2026-03-02..2026-04-27&type=Issues)) | @djangoliv ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Adjangoliv+updated%3A2026-03-02..2026-04-27&type=Issues)) | @jtpio ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2026-03-02..2026-04-27&type=Issues)) | @krassowski ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Akrassowski+updated%3A2026-03-02..2026-04-27&type=Issues)) | @martinRenou ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3AmartinRenou+updated%3A2026-03-02..2026-04-27&type=Issues))
+
+## 0.52.0
+
+([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.51.4...ed6707c04743c388f228d6541d64ed03c24a23f1))
+
+### Enhancements made
+
+- Add Option to Clear Notebook Outputs Before Commit [#1434](https://github.com/jupyterlab/jupyterlab-git/pull/1434) ([@Meriem-BenIsmail](https://github.com/Meriem-BenIsmail), [@SylvainCorlay](https://github.com/SylvainCorlay), [@afshin](https://github.com/afshin), [@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/use/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2026-01-05&to=2026-03-02&type=c))
+
+@afshin ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Aafshin+updated%3A2026-01-05..2026-03-02&type=Issues)) | @jtpio ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2026-01-05..2026-03-02&type=Issues)) | @krassowski ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Akrassowski+updated%3A2026-01-05..2026-03-02&type=Issues)) | @Meriem-BenIsmail ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3AMeriem-BenIsmail+updated%3A2026-01-05..2026-03-02&type=Issues)) | @SylvainCorlay ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3ASylvainCorlay+updated%3A2026-01-05..2026-03-02&type=Issues))
+
+## 0.51.4
+
+([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.51.3...1a6a04b339c47a586ac95c5cc3470299d3e2c69a))
+
+### Maintenance and upkeep improvements
+
+- Fix use of server settings [#1440](https://github.com/jupyterlab/jupyterlab-git/pull/1440) ([@jtpio](https://github.com/jtpio), [@krassowski](https://github.com/krassowski))
+- Bump js-yaml from 3.14.1 to 3.14.2 [#1438](https://github.com/jupyterlab/jupyterlab-git/pull/1438) ([@jtpio](https://github.com/jtpio))
+
+### Contributors to this release
+
+The following people contributed discussions, new ideas, code and documentation contributions, and review.
+See [our definition of contributors](https://github-activity.readthedocs.io/en/latest/#how-does-this-tool-define-contributions-in-the-reports).
+
+([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2025-12-10&to=2026-01-05&type=c))
+
+@jtpio ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2025-12-10..2026-01-05&type=Issues)) | @krassowski ([activity](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Akrassowski+updated%3A2025-12-10..2026-01-05&type=Issues))
+
+## 0.51.3
+
+([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.51.2...73bb0d02e48e8fa5794885be900809b588d2c122))
+
+### Enhancements made
+
+- Use `serverSettings` to make API requests [#1437](https://github.com/jupyterlab/jupyterlab-git/pull/1437) ([@jtpio](https://github.com/jtpio))
+
+### Bugs fixed
+
+- Fix scrolling issue in diff viewer [#1433](https://github.com/jupyterlab/jupyterlab-git/pull/1433) ([@Meriem-BenIsmail](https://github.com/Meriem-BenIsmail))
+- Fix cloning from new host via ssh by prompting for confirmation [#1408](https://github.com/jupyterlab/jupyterlab-git/pull/1408) ([@jesuino](https://github.com/jesuino))
+
+### Maintenance and upkeep improvements
+
+- Remove unused `handler.ts` file [#1436](https://github.com/jupyterlab/jupyterlab-git/pull/1436) ([@jtpio](https://github.com/jtpio))
+
+### Contributors to this release
+
+([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2025-06-12&to=2025-12-10&type=c))
+
+[@github-actions](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Agithub-actions+updated%3A2025-06-12..2025-12-10&type=Issues) | [@jesuino](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajesuino+updated%3A2025-06-12..2025-12-10&type=Issues) | [@jtpio](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2025-06-12..2025-12-10&type=Issues) | [@Meriem-BenIsmail](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3AMeriem-BenIsmail+updated%3A2025-06-12..2025-12-10&type=Issues)
+
 ## 0.51.2
 
 ([Full Changelog](https://github.com/jupyterlab/jupyterlab-git/compare/v0.51.1...bee4e6492440dd17280fb30478420f18e7f3c416))
@@ -25,8 +361,6 @@
 ([GitHub contributors page for this release](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors?from=2025-04-03&to=2025-06-12&type=c))
 
 [@ctcjab](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Actcjab+updated%3A2025-04-03..2025-06-12&type=Issues) | [@dependabot](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Adependabot+updated%3A2025-04-03..2025-06-12&type=Issues) | [@github-actions](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Agithub-actions+updated%3A2025-04-03..2025-06-12&type=Issues) | [@gjmooney](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Agjmooney+updated%3A2025-04-03..2025-06-12&type=Issues) | [@jiridanek](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajiridanek+updated%3A2025-04-03..2025-06-12&type=Issues) | [@jtpio](https://github.com/search?q=repo%3Ajupyterlab%2Fjupyterlab-git+involves%3Ajtpio+updated%3A2025-04-03..2025-06-12&type=Issues)
-
-<!-- <END NEW CHANGELOG ENTRY> -->
 
 ## 0.51.1
 

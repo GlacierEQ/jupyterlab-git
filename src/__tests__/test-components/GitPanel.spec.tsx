@@ -69,7 +69,8 @@ describe('GitPanel', () => {
     filebrowser: {
       path: '/dummy/path'
     } as any,
-    trans: trans
+    trans: trans,
+    contentMode: 'changes'
   };
 
   beforeEach(async () => {
@@ -94,14 +95,9 @@ describe('GitPanel', () => {
       expect(panel).toBeInstanceOf(GitPanel);
     });
 
-    it('should set the default commit message summary to an empty string', () => {
+    it('should set the default commit message to an empty string', () => {
       const panel = new GitPanel(props);
-      expect(panel.state.commitSummary).toEqual('');
-    });
-
-    it('should set the default commit message description to an empty string', () => {
-      const panel = new GitPanel(props);
-      expect(panel.state.commitDescription).toEqual('');
+      expect(panel.state.commitMessage).toEqual('');
     });
   });
 
@@ -188,10 +184,11 @@ describe('GitPanel', () => {
     it('should commit when commit message is provided', async () => {
       configSpy.mockResolvedValue({ options: commitUser });
 
-      await userEvent.type(screen.getAllByRole('textbox')[0], commitSummary);
+      props.model.checkNotebooksForOutputs = jest.fn().mockResolvedValue([]);
+
       await userEvent.type(
-        screen.getAllByRole('textbox')[1],
-        commitDescription
+        screen.getAllByRole('textbox')[0],
+        commitSummary + '\n' + commitDescription
       );
 
       await userEvent.click(screen.getByRole('button', { name: 'Commit' }));
@@ -212,7 +209,30 @@ describe('GitPanel', () => {
 
       // Only erase commit message upon success
       expect(screen.getAllByRole('textbox')[0]).toHaveValue('');
-      expect(screen.getAllByRole('textbox')[1]).toHaveValue('');
+    });
+
+    it('should not add another blank line when the message already has one', async () => {
+      configSpy.mockResolvedValue({ options: commitUser });
+
+      props.model.checkNotebooksForOutputs = jest.fn().mockResolvedValue([]);
+
+      await userEvent.type(
+        screen.getAllByRole('textbox')[0],
+        commitSummary + '\n\n' + commitDescription
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Commit' }));
+
+      await waitFor(() => {
+        expect(configSpy).toHaveBeenCalledTimes(1);
+      });
+
+      expect(commitSpy).toHaveBeenCalledTimes(1);
+      expect(commitSpy).toHaveBeenCalledWith(
+        commitSummary + '\n\n' + commitDescription + '\n',
+        false,
+        null
+      );
     });
 
     it('should not commit without a commit message', async () => {
@@ -223,6 +243,7 @@ describe('GitPanel', () => {
 
     it('should prompt for user identity if explicitly configured', async () => {
       configSpy.mockResolvedValue({ options: commitUser });
+      props.model.checkNotebooksForOutputs = jest.fn().mockResolvedValue([]);
 
       props.settings = MockSettings(false, true) as any;
       renderResult.rerender(<GitPanel {...props} />);
@@ -245,6 +266,7 @@ describe('GitPanel', () => {
     it('should prompt for user identity if user.name is not set', async () => {
       configSpy.mockImplementation(mockConfigImplementation('user.email'));
       mockUtils.showDialog.mockResolvedValue(dialogValue);
+      props.model.checkNotebooksForOutputs = jest.fn().mockResolvedValue([]);
 
       await userEvent.type(screen.getAllByRole('textbox')[0], commitSummary);
       await userEvent.click(screen.getByRole('button', { name: 'Commit' }));
@@ -261,6 +283,7 @@ describe('GitPanel', () => {
     it('should prompt for user identity if user.email is not set', async () => {
       configSpy.mockImplementation(mockConfigImplementation('user.name'));
       mockUtils.showDialog.mockResolvedValue(dialogValue);
+      props.model.checkNotebooksForOutputs = jest.fn().mockResolvedValue([]);
 
       await userEvent.type(screen.getAllByRole('textbox')[0], commitSummary);
       await userEvent.click(screen.getByRole('button', { name: 'Commit' }));
@@ -280,6 +303,7 @@ describe('GitPanel', () => {
 
       configSpy.mockImplementation(mockConfigImplementation('user.email'));
       mockUtils.showDialog.mockResolvedValue(dialogValue);
+      props.model.checkNotebooksForOutputs = jest.fn().mockResolvedValue([]);
 
       await userEvent.type(screen.getAllByRole('textbox')[0], commitSummary);
       await userEvent.click(screen.getByRole('button', { name: 'Commit' }));
@@ -298,6 +322,7 @@ describe('GitPanel', () => {
       renderResult.rerender(<GitPanel {...props} />);
       configSpy.mockImplementation(mockConfigImplementation('user.name'));
       mockUtils.showDialog.mockResolvedValue(dialogValue);
+      props.model.checkNotebooksForOutputs = jest.fn().mockResolvedValue([]);
 
       await userEvent.type(screen.getAllByRole('textbox')[0], commitSummary);
       await userEvent.click(screen.getByRole('button', { name: 'Commit' }));
@@ -324,10 +349,9 @@ describe('GitPanel', () => {
         value: null
       });
 
-      await userEvent.type(screen.getAllByRole('textbox')[0], commitSummary);
       await userEvent.type(
-        screen.getAllByRole('textbox')[1],
-        commitDescription
+        screen.getAllByRole('textbox')[0],
+        commitSummary + '\n' + commitDescription
       );
       await userEvent.click(screen.getByRole('button', { name: 'Commit' }));
 
@@ -336,8 +360,9 @@ describe('GitPanel', () => {
       expect(commitSpy).not.toHaveBeenCalled();
 
       // Should not erase commit message
-      expect(screen.getAllByRole('textbox')[0]).toHaveValue(commitSummary);
-      expect(screen.getAllByRole('textbox')[1]).toHaveValue(commitDescription);
+      expect(screen.getAllByRole('textbox')[0]).toHaveValue(
+        commitSummary + '\n' + commitDescription
+      );
     });
 
     it('should not commit if no user identity is set and the user rejects the dialog', async () => {
@@ -351,10 +376,9 @@ describe('GitPanel', () => {
         value: null
       });
 
-      await userEvent.type(screen.getAllByRole('textbox')[0], commitSummary);
       await userEvent.type(
-        screen.getAllByRole('textbox')[1],
-        commitDescription
+        screen.getAllByRole('textbox')[0],
+        commitSummary + '\n' + commitDescription
       );
       await userEvent.click(screen.getByRole('button', { name: 'Commit' }));
 
@@ -363,8 +387,9 @@ describe('GitPanel', () => {
       expect(commitSpy).not.toHaveBeenCalled();
 
       // Should not erase commit message
-      expect(screen.getAllByRole('textbox')[0]).toHaveValue(commitSummary);
-      expect(screen.getAllByRole('textbox')[1]).toHaveValue(commitDescription);
+      expect(screen.getAllByRole('textbox')[0]).toHaveValue(
+        commitSummary + '\n' + commitDescription
+      );
     });
   });
 
@@ -373,7 +398,11 @@ describe('GitPanel', () => {
       props.model = {
         branches: [],
         submodules: [],
-        status: {},
+        status: { files: [], ahead: 0, behind: 0 },
+        tagsList: [],
+        log: jest.fn().mockResolvedValue({ code: 0, commits: [] }),
+        listSubmodules: jest.fn().mockResolvedValue(undefined),
+        remoteChangedFiles: jest.fn().mockResolvedValue([]),
         stashChanged: {
           connect: jest.fn()
         },
@@ -427,8 +456,9 @@ describe('GitPanel', () => {
 
       render(<GitPanel {...props} />);
 
-      const buttons = screen.getAllByRole('button');
-      expect(buttons[buttons.length - 2]).toHaveTextContent('Commit and Push');
+      expect(
+        screen.getByRole('button', { name: 'Commit and Push' })
+      ).toBeInTheDocument();
     });
 
     it('should render Commit if there is no remote branch', () => {
@@ -446,8 +476,9 @@ describe('GitPanel', () => {
 
       render(<GitPanel {...props} />);
 
-      const buttons = screen.getAllByRole('button');
-      expect(buttons[buttons.length - 2]).toHaveTextContent('Commit');
+      expect(
+        screen.getByRole('button', { name: 'Commit' })
+      ).toBeInTheDocument();
     });
 
     it('should render Commit if there is a remote branch but commitAndPush is false', () => {
@@ -466,8 +497,9 @@ describe('GitPanel', () => {
 
       render(<GitPanel {...props} />);
 
-      const buttons = screen.getAllByRole('button');
-      expect(buttons[buttons.length - 2]).toHaveTextContent('Commit');
+      expect(
+        screen.getByRole('button', { name: 'Commit' })
+      ).toBeInTheDocument();
     });
   });
 });

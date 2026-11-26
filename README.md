@@ -7,7 +7,7 @@
 
 A JupyterLab extension for version control using Git
 
-![ui_glow_up](https://raw.githubusercontent.com/jupyterlab/jupyterlab-git/main/docs/figs/preview.gif)
+https://github.com/user-attachments/assets/3233c90a-8d3f-464e-b65a-c38a9ad872d8
 
 To see the extension in action, open the example notebook included in the Binder [demo](https://mybinder.org/v2/gh/jupyterlab/jupyterlab-git/main?urlpath=lab/tree/examples/demo.ipynb).
 
@@ -28,7 +28,16 @@ For older versions of JupyterLab, go to:
 
 ## Install
 
-To install perform the following steps, with _pip_:
+> **Note for users upgrading from a previous version:**
+> Starting with the split into `jupyterlab-git-core` and `jupyterlab-git`,
+> the JupyterLab frontend extension (`@jupyterlab/git`) is now bundled in
+> and owned by `jupyterlab-git-core`.
+> Running `pip install --upgrade jupyterlab-git` will automatically install
+> the correct version of `jupyterlab-git-core`.
+
+### With jupyter-server backend (standard)
+
+The standard installation includes the Tornado/jupyter-server backend:
 
 ```bash
 pip install --upgrade jupyterlab jupyterlab-git
@@ -40,7 +49,20 @@ or with _conda_:
 conda install -c conda-forge jupyterlab jupyterlab-git
 ```
 
+### Without jupyter-server backend (jupyverse)
+
+To use jupyterlab-git with [jupyverse](https://github.com/jupyter-server/jupyverse) (FastAPI-based, no Tornado dependency), install the core package — it includes the frontend labextension but no Tornado/jupyter-server dependency. The backend routes are provided by the `fps-jupyterlab-git` jupyverse plugin:
+
+```bash
+pip install --upgrade jupyterlab-git-core
+pip install --upgrade fps-jupyterlab-git
+```
+
+In this mode, `jupyter_server` and Tornado are not required.
+
 ## Uninstall
+
+### With jupyter-server backend (standard)
 
 To remove the extension, execute:
 
@@ -52,6 +74,12 @@ or with _conda_:
 
 ```bash
 conda remove jupyterlab-git
+```
+
+### Without jupyter-server backend (jupyverse)
+
+```bash
+pip uninstall jupyterlab-git-core fps-jupyterlab-git
 ```
 
 ## Settings
@@ -96,7 +124,15 @@ Once installed, extension behavior can be modified via the following settings wh
 - **commitAndPush**: Whether to trigger or not a push for each commit; default is `false`.
 - **disableBranchWithChanges**: disable all branch operations, such as creating a new branch or switching to a different branch, when there are changed/staged files. When set to `true`, this setting guards against overwriting and/or losing uncommitted changes.
 - **displayStatus**: display Git extension status updates in the JupyterLab status bar. If `true`, the extension displays status updates in the JupyterLab status bar, such as when pulling and pushing changes, switching branches, and polling for changes. Depending on the level of extension activity, some users may find the status updates distracting. In which case, setting this to `false` should reduce visual noise.
-- **doubleClickDiff**: double click a file in the Git extension panel to open a diff of the file instead of opening the file for editing.
+- **fileClickAction**: what happens when you click or double-click a file in the Git panel file list. One of:
+
+  - `"open-on-double"` _(default)_: double-click opens the file in an editor.
+  - `"diff-on-double"`: double-click opens a diff of the file (no-op when no diff is available).
+  - `"diff-on-single"`: single-click opens a diff (or the file itself when no diff is available, e.g. for untracked or remote-changed files).
+  - `"select-only"`: clicking only selects the file; no other action is triggered.
+
+  This setting replaces the previous boolean `doubleClickDiff`. User settings using the old key are migrated automatically on load (`doubleClickDiff: true` → `"diff-on-double"`).
+
 - **historyCount**: number of commits shown in the history log, beginning with the most recent. Displaying a larger number of commits can lead to performance degradation, so use caution when modifying this setting.
 - **promptUserIdentity**: Whether to prompt for user name and email on every commit.
 - **refreshIfHidden**: whether to refresh even if the Git tab is hidden; default to `false` (i.e. refresh is turned off if the Git tab is hidden).
@@ -208,16 +244,20 @@ The `jlpm` command is JupyterLab's pinned version of
 [yarn](https://yarnpkg.com/) that is installed with JupyterLab. You may use
 `yarn` or `npm` in lieu of `jlpm` below.
 
+This is a monorepo with two Python packages: `packages/core` (pure Git logic + labextension) and `packages/jupyterlab` (Tornado/jupyter-server extension).
+
 ```bash
 # Clone the repo to your local environment
 git clone https://github.com/jupyterlab/jupyterlab-git.git
 # Change directory to the jupyterlab-git directory
 cd jupyterlab-git
-# Install package in development mode
-pip install -e ".[dev,test]"
+# Install both packages in development mode (recommended: uv)
+uv sync
+# or with pip
+pip install -e "packages/core[dev]" -e "packages/jupyterlab[dev,test]"
 pre-commit install
 # Link your development version of the extension with JupyterLab
-jupyter labextension develop . --overwrite
+jupyter-builder develop packages/core --overwrite
 # Server extension must be manually installed in develop mode
 jupyter server extension enable jupyterlab_git
 # Rebuild extension Typescript source after making changes
@@ -246,10 +286,10 @@ jupyter lab build --minimize=False
 ```bash
 # Server extension must be manually disabled in develop mode
 jupyter server extension disable jupyterlab_git
-pip uninstall jupyterlab_git
+pip uninstall jupyterlab-git jupyterlab-git-core
 ```
 
-In development mode, you will also need to remove the symlink created by `jupyter labextension develop`
+In development mode, you will also need to remove the symlink created by `jupyter-builder develop`
 command. To find its location, you can run `jupyter labextension list` to figure out where the `labextensions`
 folder is located. Then you can remove the symlink named `@jupyterlab/git` within that folder.
 
@@ -262,15 +302,19 @@ This extension is using [Pytest](https://docs.pytest.org/) for Python code testi
 Install test dependencies (needed only once):
 
 ```sh
-pip install -e ".[test]"
+pip install -e "packages/core[test]" -e "packages/jupyterlab[test]"
 # Each time you install the Python package, you need to restore the front-end extension link
-jupyter labextension develop . --overwrite
+jupyter-builder develop packages/core --overwrite
 ```
 
 To execute them, run:
 
 ```sh
-pytest -vv -r ap --cov jupyterlab_git
+# Core tests (no tornado/jupyter-server dependency)
+pytest packages/core/tests/
+
+# JupyterLab server extension tests
+pytest packages/jupyterlab/tests/
 ```
 
 #### Frontend tests
@@ -297,7 +341,7 @@ See [RELEASE](RELEASE.md)
 
 ## Contributors ✨
 
-The Jupyter Git extension is part of [Project Jupyter](http://jupyter.org/) and is developed by an open community of contributors. To see who has been active recently, please look at the ["Contributors"](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors) tab. Below we list the people and entities who contributed in different ways to the project ([emoji key](https://allcontributors.org/docs/en/emoji-key)):
+The Jupyter Git extension is part of [Project Jupyter](http://jupyter.org/) and is developed by an open community of contributors. To see who has been active recently, please look at the ["Contributors"](https://github.com/jupyterlab/jupyterlab-git/graphs/contributors) tab. Below we list the people and entities who contributed in different ways to the project ([emoji key](https://allcontributors.org/en/reference/emoji-key)):
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
 <!-- prettier-ignore-start -->
@@ -325,7 +369,7 @@ The Jupyter Git extension is part of [Project Jupyter](http://jupyter.org/) and 
     <tr>
       <td align="center" valign="top" width="14.28%"><a href="http://taletskiy.com"><img src="https://avatars0.githubusercontent.com/u/8834829?v=4?s=100" width="100px;" alt="Konstantin Taletskiy"/><br /><sub><b>Konstantin Taletskiy</b></sub></a><br /><a href="https://github.com/jupyterlab/jupyterlab-git/commits?author=ktaletsk" title="Code">💻</a> <a href="https://github.com/jupyterlab/jupyterlab-git/pulls?q=is%3Apr+reviewed-by%3Aktaletsk" title="Reviewed Pull Requests">👀</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://kostyafarber.com"><img src="https://avatars.githubusercontent.com/u/73378227?v=4?s=100" width="100px;" alt="Kostya Farber"/><br /><sub><b>Kostya Farber</b></sub></a><br /><a href="https://github.com/jupyterlab/jupyterlab-git/commits?author=kostyafarber" title="Code">💻</a></td>
-      <td align="center" valign="top" width="14.28%"><a href="https://www.lindaful.com"><img src="https://avatars.githubusercontent.com/u/68607795?v=4?s=100" width="100px;" alt="Linda Ngoc Nguyen"/><br /><sub><b>Linda Ngoc Nguyen</b></sub></a><br /><a href="https://github.com/jupyterlab/jupyterlab-git/commits?author=iflinda" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><img src="https://avatars.githubusercontent.com/u/68607795?v=4?s=100" width="100px;" alt="Linda Ngoc Nguyen"/><br /><sub><b>Linda Ngoc Nguyen</b></sub><br /><a href="https://github.com/jupyterlab/jupyterlab-git/commits?author=iflinda" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://fellowship.mlh.io/"><img src="https://avatars.githubusercontent.com/u/65834464?s=200&v=4?s=100" width="100px;" alt="Major League Hacking"/><br /><sub><b>Major League Hacking</b></sub></a><br /><a href="#financial-mlh" title="">🤝</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://www.linkedin.com/in/max-klein-b514419"><img src="https://avatars2.githubusercontent.com/u/2263641?v=4?s=100" width="100px;" alt="Max Klein"/><br /><sub><b>Max Klein</b></sub></a><br /><a href="https://github.com/jupyterlab/jupyterlab-git/commits?author=telamonian" title="Code">💻</a> <a href="https://github.com/jupyterlab/jupyterlab-git/pulls?q=is%3Apr+reviewed-by%3Atelamonian" title="Reviewed Pull Requests">👀</a> <a href="#projectManagement-telamonian" title="Project Management">📆</a> <a href="#design-telamonian" title="Design">🎨</a> <a href="#infra-telamonian" title="Infrastructure (Hosting, Build-Tools, etc)">🚇</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://www.linkedin.com/in/michal-krassowski/"><img src="https://avatars.githubusercontent.com/u/5832902?v=4?s=100" width="100px;" alt="Michał Krassowski"/><br /><sub><b>Michał Krassowski</b></sub></a><br /><a href="https://github.com/jupyterlab/jupyterlab-git/commits?author=krassowski" title="Code">💻</a> <a href="https://github.com/jupyterlab/jupyterlab-git/pulls?q=is%3Apr+reviewed-by%3Akrassowski" title="Reviewed Pull Requests">👀</a> <a href="https://github.com/jupyterlab/jupyterlab-git/issues?q=author%3Akrassowski" title="Bug reports">🐛</a></td>
@@ -355,6 +399,6 @@ The Jupyter Git extension is part of [Project Jupyter](http://jupyter.org/) and 
 
 This project follows the [all-contributors](https://github.com/all-contributors/all-contributors) specification. Contributions of any kind are welcomed!
 
-To add yourself, or someone else, to this list you can either [use the bot](https://allcontributors.org/docs/en/bot/usage) (`@all-contributors please add <username> for <contributions>`) or [the CLI](https://allcontributors.org/docs/en/cli/usage) (`jlpm all-contributors add <username> <contributions>`).
+To add yourself, or someone else, to this list you can either [use the bot](https://allcontributors.org/bot/usage) (`@all-contributors please add <username> for <contributions>`) or [the CLI](https://allcontributors.org/cli/usage) (`jlpm all-contributors add <username> <contributions>`).
 
 If you manually edit the `.all-contributorsrc` config file, run `yarn run contributors:generate`.

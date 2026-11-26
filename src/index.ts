@@ -4,11 +4,14 @@ import {
   JupyterFrontEndPlugin
 } from '@jupyterlab/application';
 import {
+  createToolbarFactory,
   Dialog,
   ICommandPalette,
+  IToolbarWidgetRegistry,
   showErrorMessage
 } from '@jupyterlab/apputils';
 import { IEditorServices } from '@jupyterlab/codeeditor';
+import { IEditorLanguageRegistry } from '@jupyterlab/codemirror';
 import { IChangedArgs } from '@jupyterlab/coreutils';
 import { IDocumentManager } from '@jupyterlab/docmanager';
 import { FileBrowserModel, IDefaultFileBrowser } from '@jupyterlab/filebrowser';
@@ -23,19 +26,20 @@ import {
   addFileBrowserContextMenu,
   createGitMenu
 } from './commandsAndMenu';
-import { createImageDiff } from './components/diff/ImageDiff';
-import { createNotebookDiff } from './components/diff/NotebookDiff';
-import { addStatusBarWidget } from './components/StatusWidget';
 import { GitExtension } from './model';
 import { getServerSettings } from './server';
 import { gitIcon } from './style/icons';
-import { CommandIDs, Git, IGitExtension } from './tokens';
+import {
+  CommandIDs,
+  GIT_PANEL_TOOLBAR_FACTORY,
+  Git,
+  IGitExtension
+} from './tokens';
 import { GitWidget } from './widgets/GitWidget';
-import { IEditorLanguageRegistry } from '@jupyterlab/codemirror';
 
 export { DiffModel } from './components/diff/model';
-export { NotebookDiff } from './components/diff/NotebookDiff';
-export { PlainTextDiff } from './components/diff/PlainTextDiff';
+export type { NotebookDiff } from './components/diff/NotebookDiff';
+export type { PlainTextDiff } from './components/diff/PlainTextDiff';
 export { Git, IGitExtension } from './tokens';
 
 /**
@@ -43,25 +47,109 @@ export { Git, IGitExtension } from './tokens';
  */
 const plugin: JupyterFrontEndPlugin<IGitExtension> = {
   id: '@jupyterlab/git:plugin',
+  description: 'A JupyterLab extension for version control using Git.',
   requires: [
     ILayoutRestorer,
-    IEditorLanguageRegistry,
     IEditorServices,
     IDefaultFileBrowser,
-    IRenderMimeRegistry,
     ISettingRegistry,
     IDocumentManager
   ],
-  optional: [IMainMenu, IStatusBar, ICommandPalette, ITranslator],
+  optional: [
+    IToolbarWidgetRegistry,
+    IMainMenu,
+    IStatusBar,
+    ICommandPalette,
+    ITranslator
+  ],
   provides: IGitExtension,
   activate,
   autoStart: true
 };
 
 /**
+ * Registers the nbdime-backed notebook diff provider on the git extension.
+ */
+const notebookDiffPlugin: JupyterFrontEndPlugin<void> = {
+  id: '@jupyterlab/git:notebook-diff',
+  description:
+    'Registers the nbdime-backed diff provider for Jupyter notebook files.',
+  requires: [IGitExtension, IRenderMimeRegistry],
+  autoStart: true,
+  activate: (
+    app: JupyterFrontEnd,
+    gitExtension: IGitExtension,
+    renderMime: IRenderMimeRegistry
+  ): void => {
+    gitExtension.registerDiffProvider('Nbdime', ['.ipynb'], async options => {
+      const { createNotebookDiff } = await import(
+        './components/diff/NotebookDiff'
+      );
+      return createNotebookDiff({ ...options, renderMime });
+    });
+  }
+};
+
+/**
+ * Registers the image diff provider on the git extension.
+ */
+const imageDiffPlugin: JupyterFrontEndPlugin<void> = {
+  id: '@jupyterlab/git:image-diff',
+  description: 'Registers the diff provider for image files.',
+  requires: [IGitExtension],
+  autoStart: true,
+  activate: (app: JupyterFrontEnd, gitExtension: IGitExtension): void => {
+    gitExtension.registerDiffProvider(
+      'ImageDiff',
+      ['.jpeg', '.jpg', '.png'],
+      async options => {
+        const { createImageDiff } = await import('./components/diff/ImageDiff');
+        return createImageDiff(options);
+      }
+    );
+  }
+};
+
+/**
+ * Registers the fallback text diff provider on the git extension, used for
+ * any text file that does not have a more specific provider.
+ */
+const plainTextDiffPlugin: JupyterFrontEndPlugin<void> = {
+  id: '@jupyterlab/git:plain-text-diff',
+  description:
+    'Registers the fallback CodeMirror-based diff provider for text files.',
+  requires: [IGitExtension, IEditorServices, IEditorLanguageRegistry],
+  autoStart: true,
+  activate: (
+    app: JupyterFrontEnd,
+    gitExtension: IGitExtension,
+    editorServices: IEditorServices,
+    languageRegistry: IEditorLanguageRegistry
+  ): void => {
+    const editorFactory = editorServices.factoryService;
+    gitExtension.registerFallbackDiffProvider(async options => {
+      const { createPlainTextDiff } = await import(
+        './components/diff/PlainTextDiff'
+      );
+      return createPlainTextDiff({
+        ...options,
+        editorFactory: editorFactory.newInlineEditor.bind(editorFactory),
+        languageRegistry
+      });
+    });
+  }
+};
+
+/**
  * Export the plugin as default.
  */
-export default [plugin, gitCloneCommandPlugin];
+export default [
+  plugin,
+  gitCloneCommandPlugin,
+  notebookDiffPlugin,
+  imageDiffPlugin,
+  plainTextDiffPlugin
+];
 
 /**
  * Activate the running plugin.
@@ -69,7 +157,6 @@ export default [plugin, gitCloneCommandPlugin];
 async function activate(
   app: JupyterFrontEnd,
   restorer: ILayoutRestorer,
-  languageRegistry: IEditorLanguageRegistry,
   editorServices: IEditorServices,
   // Get a reference to the default file browser extension
   // We don't use the current tracked browser because extension like jupyterlab-github
@@ -77,18 +164,33 @@ async function activate(
   // And it is unlikely that another browser than the default will be used.
   // Ref: https://github.com/jupyterlab/jupyterlab-git/issues/1014
   fileBrowser: IDefaultFileBrowser,
-  renderMime: IRenderMimeRegistry,
   settingRegistry: ISettingRegistry,
   docmanager: IDocumentManager,
+  toolbarRegistry: IToolbarWidgetRegistry | null,
   mainMenu: IMainMenu | null,
   statusBar: IStatusBar | null,
   palette: ICommandPalette | null,
   translator: ITranslator | null
 ): Promise<IGitExtension> {
   let settings: ISettingRegistry.ISettings | undefined = undefined;
-  let serverSettings: Git.IServerSettings;
+  let gitServerSettings: Git.IServerSettings;
   translator = translator ?? nullTranslator;
   const trans = translator.load('jupyterlab_git');
+
+  let toolbarFactory: ReturnType<typeof createToolbarFactory> | null = null;
+  if (toolbarRegistry) {
+    toolbarFactory = createToolbarFactory(
+      toolbarRegistry,
+      settingRegistry,
+      GIT_PANEL_TOOLBAR_FACTORY,
+      plugin.id,
+      translator
+    );
+  } else {
+    // The schema sets `jupyter.lab.transform`, so `settingRegistry.load` below
+    // would time out if no transform were ever registered.
+    settingRegistry.transform(plugin.id, {});
+  }
 
   // Attempt to load application settings
   try {
@@ -98,9 +200,26 @@ async function activate(
       trans.__('Failed to load settings for the Git Extension.\n%1', error)
     );
   }
+
+  // One-shot migration of the legacy `doubleClickDiff` boolean to the
+  // `fileClickAction` enum. Only users upgrading from a prior version have
+  // `doubleClickDiff` saved.
+  if (settings) {
+    const legacyDoubleClick = settings.get('doubleClickDiff').user;
+    if (legacyDoubleClick !== undefined) {
+      if (
+        legacyDoubleClick === true &&
+        settings.get('fileClickAction').user === undefined
+      ) {
+        await settings.set('fileClickAction', 'diff-on-double');
+      }
+      await settings.remove('doubleClickDiff');
+    }
+  }
+  const serverSettings = app.serviceManager.serverSettings;
   try {
-    serverSettings = await getServerSettings(trans);
-    const { frontendVersion, gitVersion, serverVersion } = serverSettings;
+    gitServerSettings = await getServerSettings(trans, serverSettings);
+    const { frontendVersion, gitVersion, serverVersion } = gitServerSettings;
 
     // Version validation
     if (!gitVersion) {
@@ -145,7 +264,12 @@ async function activate(
     return null;
   }
   // Create the Git model
-  const gitExtension = new GitExtension(docmanager, app.docRegistry, settings);
+  const gitExtension = new GitExtension(
+    docmanager,
+    app.docRegistry,
+    settings,
+    serverSettings
+  );
 
   const onPathChanged = (
     model: FileBrowserModel,
@@ -188,7 +312,6 @@ async function activate(
       app,
       gitExtension,
       editorServices.factoryService,
-      languageRegistry,
       fileBrowser.model,
       settings,
       translator
@@ -200,7 +323,9 @@ async function activate(
       settings,
       app.commands,
       fileBrowser.model,
-      trans
+      trans,
+      toolbarRegistry,
+      toolbarFactory
     );
     gitPlugin.id = 'jp-git-sessions';
     gitPlugin.title.icon = gitIcon;
@@ -211,7 +336,6 @@ async function activate(
       const category = 'Git Operations';
       [
         CommandIDs.gitToggleSimpleStaging,
-        CommandIDs.gitToggleDoubleClickDiff,
         CommandIDs.gitOpenGitignore,
         CommandIDs.gitInit,
         CommandIDs.gitMerge,
@@ -240,9 +364,19 @@ async function activate(
       mainMenu.addMenu(createGitMenu(app.commands, trans));
     }
 
-    // Add the status bar widget
+    // Add the status bar widget once the application is restored: it shows
+    // the branch and the running operation, which are empty until the first
+    // status round trip.
     if (statusBar) {
-      addStatusBarWidget(statusBar, gitExtension, settings, trans);
+      const pluginSettings = settings;
+      app.restored
+        .then(async () => {
+          const { addStatusBarWidget } = await import(
+            './components/StatusWidget'
+          );
+          addStatusBarWidget(statusBar, gitExtension, pluginSettings, trans);
+        })
+        .catch(console.error);
     }
 
     // Add the context menu items for the default file browser
@@ -254,20 +388,6 @@ async function activate(
       trans
     );
   }
-
-  // Register diff providers
-  gitExtension.registerDiffProvider(
-    'Nbdime',
-    ['.ipynb'],
-    (options: Git.Diff.IFactoryOptions) =>
-      createNotebookDiff({ ...options, renderMime })
-  );
-
-  gitExtension.registerDiffProvider(
-    'ImageDiff',
-    ['.jpeg', '.jpg', '.png'],
-    createImageDiff
-  );
 
   return gitExtension;
 }

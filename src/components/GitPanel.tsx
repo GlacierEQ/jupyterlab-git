@@ -7,19 +7,14 @@ import { CommandRegistry } from '@lumino/commands';
 import { JSONObject } from '@lumino/coreutils';
 import { Signal } from '@lumino/signaling';
 import WarningRoundedIcon from '@mui/icons-material/WarningRounded';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
 import * as React from 'react';
 import { GitExtension } from '../model';
 import { showError } from '../notifications';
 import { hiddenButtonStyle } from '../style/ActionButtonStyle';
 import {
   panelWrapperClass,
+  panelMainClass,
   repoButtonClass,
-  selectedTabClass,
-  tabClass,
-  tabIndicatorClass,
-  tabsClass,
   warningTextClass
 } from '../style/GitPanel';
 import { addIcon, rewindIcon, trashIcon } from '../style/icons';
@@ -32,9 +27,10 @@ import { CommitComparisonBox } from './CommitComparisonBox';
 import { FileList } from './FileList';
 import { GitStash } from './GitStash';
 import { HistorySideBar } from './HistorySideBar';
+import { BranchMenu } from './BranchMenu';
 import { RebaseAction } from './RebaseAction';
-import { Toolbar } from './Toolbar';
 import { WarningBox } from './WarningBox';
+import { TagMenu } from './TagMenu';
 
 /**
  * Interface describing component properties.
@@ -64,6 +60,17 @@ export interface IGitPanelProps {
    * The application language translator.
    */
   trans: TranslationBundle;
+
+  /**
+   * Which body to render.
+   */
+  contentMode: 'changes' | 'history' | 'branches';
+
+  /**
+   * Whether to render the "not a git repository" warning when no repository
+   * is available.
+   */
+  showNoRepositoryWarning?: boolean;
 }
 
 /**
@@ -116,19 +123,10 @@ export interface IGitPanelState {
   pastCommits: Git.ISingleCommitInfo[];
 
   /**
-   * Panel tab identifier.
+   * Commit message. The first line is used as the commit summary and the
+   * remaining lines as the commit description.
    */
-  tab: number;
-
-  /**
-   * Commit message summary.
-   */
-  commitSummary: string;
-
-  /**
-   * Commit message description.
-   */
-  commitDescription: string;
+  commitMessage: string;
 
   /**
    * Amend option toggle
@@ -193,9 +191,7 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
       nCommitsBehind: 0,
       pastCommits: [],
       repository: pathRepository,
-      tab: 0,
-      commitSummary: '',
-      commitDescription: '',
+      commitMessage: '',
       commitAmend: false,
       hasDirtyFiles: hasDirtyStagedFiles,
       referenceCommit: null,
@@ -210,12 +206,8 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
    * Callback invoked immediately after mounting a component (i.e., inserting into a tree).
    */
   componentDidMount(): void {
-    const { model, settings } = this.props;
-    model.stashChanged.connect((_, args) => {
-      this.setState({
-        stash: args.newValue as any
-      });
-    }, this);
+    const { model, settings, contentMode } = this.props;
+
     model.repositoryChanged.connect((_, args) => {
       this.setState({
         repository: args.newValue,
@@ -224,46 +216,100 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
       });
       this.refreshView();
     }, this);
-    model.statusChanged.connect(async () => {
-      const remotechangedFiles: Git.IStatusFile[] =
-        await model.remoteChangedFiles();
-      this.setState({
-        files: model.status.files,
-        remoteChangedFiles: remotechangedFiles,
-        nCommitsAhead: model.status.ahead,
-        nCommitsBehind: model.status.behind
-      });
-    }, this);
-    model.branchesChanged.connect(async () => {
-      await this.refreshBranches();
-    }, this);
-    model.headChanged.connect(async () => {
-      await this.refreshCurrentBranch();
-      if (this.state.tab === 1) {
-        this.refreshHistory();
-      }
-    }, this);
-    model.tagsChanged.connect(async () => {
-      await this.refreshTags();
-    }, this);
-    model.selectedHistoryFileChanged.connect(() => {
-      this.setState({ tab: 1 });
-      this.refreshHistory();
-    }, this);
-    model.remoteChanged.connect((_, args) => {
-      this.warningDialog(args!);
-    }, this);
-    model.repositoryChanged.connect(async () => {
-      await this.refreshSubmodules();
-    }, this);
 
     settings.changed.connect(this.refreshView, this);
 
-    model.dirtyFilesStatusChanged.connect((_, args) => {
-      this.setState({
-        hasDirtyFiles: args
-      });
-    });
+    if (contentMode === 'changes') {
+      model.statusChanged.connect(async () => {
+        const remotechangedFiles: Git.IStatusFile[] =
+          await model.remoteChangedFiles();
+        this.setState({
+          files: model.status.files,
+          remoteChangedFiles: remotechangedFiles,
+          nCommitsAhead: model.status.ahead,
+          nCommitsBehind: model.status.behind
+        });
+      }, this);
+      model.stashChanged.connect((_, args) => {
+        this.setState({
+          stash: args.newValue as any
+        });
+      }, this);
+      model.dirtyFilesStatusChanged.connect((_, args) => {
+        this.setState({
+          hasDirtyFiles: args
+        });
+      }, this);
+      model.remoteChanged.connect((_, args) => {
+        this.warningDialog(args!);
+      }, this);
+      model.repositoryChanged.connect(async () => {
+        await this.refreshSubmodules();
+      }, this);
+    }
+
+    if (contentMode === 'history') {
+      model.branchesChanged.connect(async () => {
+        await this.refreshBranches();
+      }, this);
+      model.tagsChanged.connect(async () => {
+        await this.refreshTags();
+      }, this);
+      model.headChanged.connect(async () => {
+        await this.refreshCurrentBranch();
+        await this.refreshHistory();
+      }, this);
+      model.selectedHistoryFileChanged.connect(() => {
+        this.refreshHistory();
+      }, this);
+    }
+
+    if (contentMode === 'branches') {
+      model.statusChanged.connect(() => {
+        this.setState({
+          files: model.status.files
+        });
+      }, this);
+      model.branchesChanged.connect(async () => {
+        await this.refreshBranches();
+      }, this);
+      model.tagsChanged.connect(async () => {
+        await this.refreshTags();
+      }, this);
+      model.headChanged.connect(async () => {
+        await this.refreshCurrentBranch();
+        await this.refreshHistory();
+      }, this);
+    }
+
+    // Seed state from the current model and trigger fetches for the active
+    // `contentMode`, in case the relevant signals fired before this mount.
+    if (model.status?.files) {
+      if (contentMode === 'changes') {
+        this.setState({
+          files: model.status.files,
+          nCommitsAhead: model.status.ahead ?? 0,
+          nCommitsBehind: model.status.behind ?? 0
+        });
+      } else if (contentMode === 'branches') {
+        this.setState({
+          files: model.status.files
+        });
+      }
+    }
+    if (model.pathRepository !== null) {
+      const onError = (error: unknown) => {
+        console.error('Failed to refresh Git panel on mount.', error);
+      };
+      if (contentMode === 'history') {
+        this.refreshHistory().catch(onError);
+      }
+      if (contentMode === 'branches') {
+        this.refreshBranches().catch(onError);
+        this.refreshTags().catch(onError);
+        this.refreshHistory().catch(onError);
+      }
+    }
   }
 
   componentWillUnmount(): void {
@@ -321,11 +367,18 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
    * Refresh widget, update all content
    */
   refreshView = async (): Promise<void> => {
-    if (this.props.model.pathRepository !== null) {
-      await this.refreshBranches();
-      await this.refreshHistory();
-      await this.refreshTags();
+    if (this.props.model.pathRepository === null) {
+      return;
     }
+    if (this.props.contentMode === 'changes') {
+      // 'changes' state is driven by statusChanged/stashChanged/dirtyFilesStatusChanged;
+      // a forceUpdate here covers setting-driven re-renders (e.g. commitAndPush, simpleStaging).
+      this.forceUpdate();
+      return;
+    }
+    await this.refreshBranches();
+    await this.refreshHistory();
+    await this.refreshTags();
   };
 
   /**
@@ -334,11 +387,17 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
    * @returns a promise which commits changes
    */
   commitFiles = async (): Promise<void> => {
-    let msg = this.state.commitSummary;
+    const [summary, ...rest] = this.state.commitMessage.split('\n');
+    // Git only treats the text up to the first blank line as the commit
+    // summary, so separate the description with a blank line if it is not
+    // already there.
+    const description = rest.join('\n').replace(/^\n+/, '');
+
+    let msg = summary;
 
     // Only include description if not empty
-    if (this.state.commitDescription) {
-      msg = msg + '\n\n' + this.state.commitDescription + '\n';
+    if (description) {
+      msg = msg + '\n\n' + description + '\n';
     }
 
     if (!msg && !this.state.commitAmend) {
@@ -358,8 +417,7 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
 
       // Only erase commit message upon success
       this.setState({
-        commitSummary: '',
-        commitDescription: ''
+        commitMessage: ''
       });
     } catch (error) {
       console.error(error);
@@ -372,18 +430,13 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
    * @returns React element
    */
   render(): React.ReactElement {
-    return (
-      <div className={panelWrapperClass}>
-        {this.state.repository !== null ? (
-          <React.Fragment>
-            {this._renderToolbar()}
-            {this._renderMain()}
-          </React.Fragment>
-        ) : (
-          this._renderWarning()
-        )}
-      </div>
-    );
+    if (this.state.repository === null) {
+      if (this.props.showNoRepositoryWarning ?? false) {
+        return <div className={panelWrapperClass}>{this._renderWarning()}</div>;
+      }
+      return <div className={panelWrapperClass} />;
+    }
+    return <div className={panelWrapperClass}>{this._renderMain()}</div>;
   }
 
   private _gitStashClear = async (): Promise<void> => {
@@ -404,92 +457,43 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
     await this.props.commands.execute(CommandIDs.gitStash);
   };
 
-  /**
-   * Renders a toolbar.
-   *
-   * @returns React element
-   */
-  private _renderToolbar(): React.ReactElement {
-    const disableBranching = Boolean(
-      this.props.settings.composite['disableBranchWithChanges'] &&
-        (this._hasUnStagedFile() || this._hasStagedFile())
-    );
-    return (
-      <Toolbar
-        currentBranch={this.state.currentBranch}
-        branches={this.state.branches}
-        tagsList={this.state.tagsList}
-        branching={!disableBranching}
-        commands={this.props.commands}
-        pastCommits={this.state.pastCommits}
-        model={this.props.model}
-        nCommitsAhead={this.state.nCommitsAhead}
-        nCommitsBehind={this.state.nCommitsBehind}
-        repository={this.state.repository || ''}
-        trans={this.props.trans}
-        submodules={this.state.submodules}
-      />
-    );
+  private _renderMain(): React.ReactElement {
+    const { contentMode } = this.props;
+    if (contentMode === 'changes') {
+      return <div className={panelMainClass}>{this._renderChanges()}</div>;
+    }
+    if (contentMode === 'history') {
+      return <div className={panelMainClass}>{this._renderHistory()}</div>;
+    }
+    return <div className={panelMainClass}>{this._renderBranches()}</div>;
   }
 
-  /**
-   * Renders the main panel.
-   *
-   * @returns React element
-   */
-  private _renderMain(): React.ReactElement {
+  private _renderBranches(): React.ReactElement {
+    const branching = !(
+      this.props.settings.composite['disableBranchWithChanges'] &&
+      (this._hasUnStagedFile() || this._hasStagedFile())
+    );
     return (
       <React.Fragment>
-        {this._renderTabs()}
-        {this.state.tab === 1 ? this._renderHistory() : this._renderChanges()}
+        <BranchMenu
+          currentBranch={this.state.currentBranch}
+          branches={this.state.branches}
+          branching={branching}
+          commands={this.props.commands}
+          model={this.props.model}
+          trans={this.props.trans}
+        />
+        <TagMenu
+          pastCommits={this.state.pastCommits}
+          tagsList={this.state.tagsList}
+          model={this.props.model}
+          branching={branching}
+          trans={this.props.trans}
+        />
       </React.Fragment>
     );
   }
 
-  /**
-   * Renders panel tabs.
-   *
-   * @returns React element
-   */
-  private _renderTabs(): React.ReactElement {
-    return (
-      <Tabs
-        classes={{
-          root: tabsClass,
-          indicator: tabIndicatorClass
-        }}
-        value={this.state.tab}
-        onChange={this._onTabChange}
-      >
-        <Tab
-          classes={{
-            root: tabClass,
-            selected: selectedTabClass
-          }}
-          title={this.props.trans.__('View changed files')}
-          label={this.props.trans.__('Changes')}
-          disableFocusRipple={true}
-          disableRipple={true}
-        />
-        <Tab
-          classes={{
-            root: tabClass,
-            selected: selectedTabClass
-          }}
-          title={this.props.trans.__('View commit history')}
-          label={this.props.trans.__('History')}
-          disableFocusRipple={true}
-          disableRipple={true}
-        />
-      </Tabs>
-    );
-  }
-
-  /**
-   * Renders a panel for viewing and committing file changes.
-   *
-   * @returns React element
-   */
   private _renderChanges(): React.ReactElement {
     const hasRemote = this.props.model.branches.some(
       branch => branch.is_remote_branch
@@ -515,8 +519,48 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
           'You have unsaved staged files. You probably want to save and stage all needed changes before committing.'
         );
 
+    const commitBoxPosition =
+      this.props.settings.composite['commitBoxPosition'] === 'bottom'
+        ? 'bottom'
+        : 'top';
+    const commitAction =
+      this.props.model.status.state !== Git.State.REBASING ? (
+        <CommitBox
+          commands={this.props.commands}
+          hasFiles={
+            inSimpleMode ? this._markedFiles.length > 0 : this._hasStagedFile()
+          }
+          trans={this.props.trans}
+          label={buttonLabel}
+          message={this.state.commitMessage}
+          amend={this.state.commitAmend}
+          position={commitBoxPosition}
+          setMessage={this._setCommitMessage}
+          setAmend={this._setCommitAmend}
+          onCommit={this.commitFiles}
+          warning={
+            this.state.hasDirtyFiles ? (
+              <WarningBox
+                headerIcon={<WarningRoundedIcon />}
+                title={warningTitle}
+                content={warningContent}
+              />
+            ) : null
+          }
+        />
+      ) : (
+        <RebaseAction
+          commands={this.props.commands}
+          hasConflict={this.state.files.some(
+            file => file.status === 'unmerged'
+          )}
+          trans={this.props.trans}
+        ></RebaseAction>
+      );
+
     return (
       <React.Fragment>
+        {commitBoxPosition === 'top' && commitAction}
         <FileList
           files={this._sortedFiles}
           model={this.props.model}
@@ -559,52 +603,11 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
           collapsible={true}
           trans={this.props.trans}
         />
-
-        {this.props.model.status.state !== Git.State.REBASING ? (
-          <CommitBox
-            commands={this.props.commands}
-            hasFiles={
-              inSimpleMode
-                ? this._markedFiles.length > 0
-                : this._hasStagedFile()
-            }
-            trans={this.props.trans}
-            label={buttonLabel}
-            summary={this.state.commitSummary}
-            description={this.state.commitDescription}
-            amend={this.state.commitAmend}
-            setSummary={this._setCommitSummary}
-            setDescription={this._setCommitDescription}
-            setAmend={this._setCommitAmend}
-            onCommit={this.commitFiles}
-            warning={
-              this.state.hasDirtyFiles ? (
-                <WarningBox
-                  headerIcon={<WarningRoundedIcon />}
-                  title={warningTitle}
-                  content={warningContent}
-                />
-              ) : null
-            }
-          />
-        ) : (
-          <RebaseAction
-            commands={this.props.commands}
-            hasConflict={this.state.files.some(
-              file => file.status === 'unmerged'
-            )}
-            trans={this.props.trans}
-          ></RebaseAction>
-        )}
+        {commitBoxPosition === 'bottom' && commitAction}
       </React.Fragment>
     );
   }
 
-  /**
-   * Renders a panel for viewing commit history.
-   *
-   * @returns React element
-   */
   private _renderHistory(): React.ReactElement {
     return (
       <React.Fragment>
@@ -724,39 +727,13 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
   }
 
   /**
-   * Callback invoked upon changing the active panel tab.
+   * Updates the commit message.
    *
-   * @param event - event object
-   * @param tab - tab number
+   * @param message - commit message
    */
-  private _onTabChange = (event: any, tab: number): void => {
-    if (tab === 1) {
-      this.refreshHistory();
-    }
+  private _setCommitMessage = (message: string): void => {
     this.setState({
-      tab: tab
-    });
-  };
-
-  /**
-   * Updates the commit message description.
-   *
-   * @param description - commit message description
-   */
-  private _setCommitDescription = (description: string): void => {
-    this.setState({
-      commitDescription: description
-    });
-  };
-
-  /**
-   * Updates the commit message summary.
-   *
-   * @param summary - commit message summary
-   */
-  private _setCommitSummary = (summary: string): void => {
-    this.setState({
-      commitSummary: summary
+      commitMessage: message
     });
   };
 
@@ -803,8 +780,66 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
   ): Promise<void> => {
     const errorMsg = this.props.trans.__('Failed to commit changes.');
     let id: string | null = notificationId ?? null;
+
     try {
       const author = await this._hasIdentity(this.props.model.pathRepository);
+
+      const notebooksWithOutputs =
+        await this.props.model.checkNotebooksForOutputs();
+
+      const clearSetting =
+        this.props.settings.composite['clearOutputsBeforeCommit'];
+      if (
+        notebooksWithOutputs.length > 0 &&
+        (clearSetting === null || clearSetting === undefined)
+      ) {
+        const dialog = new Dialog({
+          title: this.props.trans.__('Notebook outputs detected'),
+          checkbox: {
+            label: this.props.trans.__(
+              'Always clear outputs before committing?'
+            ),
+            checked: false
+          },
+          buttons: [
+            Dialog.cancelButton({
+              label: this.props.trans.__('Keep Outputs & Commit')
+            }),
+            Dialog.okButton({ label: this.props.trans.__('Clean & Commit') })
+          ],
+          defaultButton: 0
+        });
+
+        const result = await dialog.launch();
+        dialog.dispose();
+        if (result.button.label === this.props.trans.__('Cancel')) {
+          return;
+        }
+
+        if (result.button.accept) {
+          const accepted = true;
+
+          if (result?.isChecked) {
+            this.props.settings.set('clearOutputsBeforeCommit', accepted);
+          }
+
+          id = Notification.emit(
+            this.props.trans.__('Cleaning notebook outputs…'),
+            'in-progress',
+            { autoClose: false }
+          );
+
+          await this.props.model.stripNotebooksOutputs(notebooksWithOutputs);
+        }
+      } else if (clearSetting === true) {
+        // Always clean before commit
+        id = Notification.emit(
+          this.props.trans.__('Cleaning notebook outputs…'),
+          'in-progress',
+          { autoClose: false }
+        );
+        await this.props.model.stripNotebooksOutputs(notebooksWithOutputs);
+      }
 
       const notificationMsg = this.props.trans.__('Committing changes...');
       if (id !== null) {
@@ -1008,21 +1043,17 @@ export class GitPanel extends React.Component<IGitPanelProps, IGitPanelState> {
     notNotifiedList: Git.IStatusFile[],
     notifiedList: Git.IStatusFile[] = []
   ): JSX.Element {
-    const listedItems = notNotifiedList.map((item: Git.IStatusFile) => {
-      console.log(item.to);
-      const item_val = this.props.trans.__(item.to);
-      return <li key={item_val}>{item_val}</li>;
-    });
+    const listedItems = notNotifiedList.map((item: Git.IStatusFile) => (
+      <li key={item.to}>{item.to}</li>
+    ));
     let elem: JSX.Element = <ul>{listedItems}</ul>;
     if (notifiedList.length > 0) {
       const remaining = this.props.trans.__(
         'The following open files remain behind:'
       );
-      const alreadyListedItems = notifiedList.map((item: Git.IStatusFile) => {
-        console.log(item.to);
-        const item_val = this.props.trans.__(item.to);
-        return <li key={item_val}>{item_val}</li>;
-      });
+      const alreadyListedItems = notifiedList.map((item: Git.IStatusFile) => (
+        <li key={item.to}>{item.to}</li>
+      ));
       const full: JSX.Element = (
         <div>
           {elem}

@@ -7,6 +7,7 @@ on:
 
 jobs:
   check_release:
+    if: github.repository == 'jupyterlab/jupyterlab-git'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -16,7 +17,6 @@ jobs:
       - name: Check Release
         uses: jupyter-server/jupyter_releaser/.github/actions/check-release@v2
         with:
-
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload Distributions
